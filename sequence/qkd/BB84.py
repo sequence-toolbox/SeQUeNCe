@@ -288,7 +288,7 @@ class BB84(StackProtocol):
 
         log.logger.debug(self.name + " setting measurement basis")
 
-        num_pulses = int(self.light_time * self.ls_freq)
+        num_pulses = round(self.light_time * self.ls_freq)
         basis_list = numpy.random.choice([0, 1], num_pulses)
         self.basis_lists.append(basis_list)
         self.owner.components[self.qsd_name].set_basis_list(basis_list, self.start_time, self.ls_freq)
