@@ -204,9 +204,9 @@ class SingleHeraldedASurrogate(SingleHeraldedA):
         if self.surrogate_parameter_is_set():
             if self.primary:
                 key = (self.owner.name, node)
-                if key in self.surrogates:
+                if key in self.surrogates:  # if the surrogate for this key already exists, use it
                     self.surrogate = self.surrogates[key]
-                else:
+                else:                       # if the surrogate for this key does not exist, create it
                     # get memory efficiency
                     memory = self.get_memory_name(self.name)
                     memory_other = self.get_memory_name(self.remote_protocol_name)
@@ -258,16 +258,17 @@ class SingleHeraldedASurrogate(SingleHeraldedA):
         bsm_success_rate = {}
 
         for name, entity in timeline.entities.items():
-            if isinstance(entity, ClassicalChannel):
-                cchannel_delay[name] = entity.delay
-            elif isinstance(entity, Memory):
-                memory_efficiency[name] = entity.efficiency
-            elif isinstance(entity, QuantumChannel):
-                qchannel_transmission_probability[name] = 1 - entity.loss
-            elif isinstance(entity, Detector):
-                detector_efficiency[name] = entity.efficiency
-            elif isinstance(entity, SingleHeraldedBSM):
-                bsm_success_rate[name] = entity.success_rate
+            match entity:
+                case ClassicalChannel():
+                    cchannel_delay[name] = entity.delay
+                case Memory():
+                    memory_efficiency[name] = entity.efficiency
+                case QuantumChannel():
+                    qchannel_transmission_probability[name] = 1 - entity.loss
+                case Detector():
+                    detector_efficiency[name] = entity.efficiency
+                case SingleHeraldedBSM():
+                    bsm_success_rate[name] = entity.success_rate
 
         cls.memory_efficiency = memory_efficiency
         cls.qchannel_transmission_probability = qchannel_transmission_probability
@@ -290,6 +291,9 @@ class SingleHeraldedASurrogate(SingleHeraldedA):
         """Method to start "one round" in the entanglement generation protocol (there are two rounds in Barrett-Kok).
 
         Will start negotiations with other protocol (if primary).
+
+        If self.surrogate_parameter_is_set() is false, it will fall back to the original single heralded entanglement
+            generation protocol.
 
         Side Effects:
             Will send message through attached node.
@@ -366,7 +370,10 @@ class SingleHeraldedASurrogate(SingleHeraldedA):
 @EntanglementGenerationB.register(SINGLE_HERALDED_SURROGATE)
 class SingleHeraldedBSurrogate(SingleHeraldedB):
     """
-    A surrogate for SingleHeraldedB
+    A surrogate for SingleHeraldedB.
+
+    This class is created, via EntanglementGenerationB.create(), but never actually used because the surrogate 
+        circumvents the middle BSM node.
     """
     def __init__(self, owner: BSMNode, name: str, others: list[str]):
         super().__init__(owner, name, others)
