@@ -88,7 +88,8 @@ class SingleHeraldedASurrogate(SingleHeraldedA):
         cchannel_delay (dict[str, float]): Classical channel name to its delay.
         surrogates (dict[tuple[str, str], tuple[float, rv_discrete_frozen]]): (primary node, non-primary node) to surrogate.
         
-    Note: The class attributes should be set at the beginning of the simulation. 
+    Note: The class attributes are shared among all instances.
+          They should be set after timeline.init() and before timeline.run()
           If the class attributes are not all set, the surrogate will reduce to the original SingleHeraldedA.
     """
     memory_efficiency: dict[str, float] = None                 # memory name to its efficiency
@@ -191,6 +192,15 @@ class SingleHeraldedASurrogate(SingleHeraldedA):
         else:
             raise ValueError(f"Invalid reservation path={path}, owner={self.owner.name}, remote={self.remote_node_name}")
 
+    def surrogate_parameter_is_set(self) -> bool:
+        """Check if the surrogate parameters are all set.
+
+        Return:
+            True if all surrogate parameters are set, False otherwise.
+        """
+        return (self.cchannel_delay and self.memory_efficiency and self.qchannel_transmission_probability 
+                and self.detector_efficiency and self.bsm_success_rate)
+
     def set_others(self, protocol: str, node: str, memories: list[str]) -> None:
         """Pair this protocol with the remote protocol instance. Sets the primary flag based on node names.
            Also set up the surrogate model.
@@ -276,17 +286,6 @@ class SingleHeraldedASurrogate(SingleHeraldedA):
         cls.bsm_success_rate = bsm_success_rate
         cls.cchannel_delay = cchannel_delay
 
-    def surrogate_parameter_is_set(self) -> bool:
-        """Check if the surrogate parameters are all set.
-
-        Return:
-            True if all surrogate parameters are set, False otherwise.
-        """
-        if (self.cchannel_delay and self.memory_efficiency and self.qchannel_transmission_probability 
-                and self.detector_efficiency and self.bsm_success_rate):
-            return True
-        return False
-
     def start(self) -> None:
         """Method to start "one round" in the entanglement generation protocol (there are two rounds in Barrett-Kok).
 
@@ -365,6 +364,16 @@ class SingleHeraldedASurrogate(SingleHeraldedA):
             state = [self.raw_fidelity, z_elem, x_elem, y_elem]
             quantum_manager.set(keys, state)
         self._entanglement_succeed()
+
+    def update_memory(self):
+        """Not implemented for the surrogate.
+        """
+        raise NotImplementedError("update_memory is not implemented for the surrogate")
+
+    def emit_event(self) -> None:
+        """Not implemented for the surrogate.
+        """
+        raise NotImplementedError("emit_event is not implemented for the surrogate")
 
 
 @EntanglementGenerationB.register(SINGLE_HERALDED_SURROGATE)
