@@ -6,6 +6,7 @@ from .topology import Topology as Topo
 from ..kernel.timeline import Timeline
 from ..constants import KET_VECTOR_FORMALISM, SPEED_OF_LIGHT
 from .node import BSMNode, QuantumRouter
+from .naming import get_bsm_node_name, get_qchannel_name, get_cchannel_name
 
 
 class RouterNetTopo(Topo):
@@ -133,7 +134,7 @@ class RouterNetTopo(Topo):
             cc_delay = int(np.mean(cc_delay) // 2)
 
             if channel_type == self.MEET_IN_THE_MID:
-                bsm_name = f"BSM.{node1}.{node2}"  # the intermediate BSM node
+                bsm_name = get_bsm_node_name(node1, node2)
                 bsm_seed = q_connect.get(Topo.SEED, 0)
                 bsm_template_name = q_connect.get(Topo.TEMPLATE, None)
                 bsm_info = {self.NAME: bsm_name,
@@ -143,7 +144,7 @@ class RouterNetTopo(Topo):
                 config[self.ALL_NODE].append(bsm_info)
 
                 for src in [node1, node2]:
-                    qc_name = f"QC-{src}-{bsm_name}"  # the quantum channel
+                    qc_name = get_qchannel_name(src, bsm_name)
                     qc_info = {self.NAME: qc_name,
                                self.SRC: src,
                                self.DST: bsm_name,
@@ -153,7 +154,7 @@ class RouterNetTopo(Topo):
                         config[self.ALL_Q_CHANNEL] = []
                     config[self.ALL_Q_CHANNEL].append(qc_info)
 
-                    cc_name = f"CC-{src}-{bsm_name}"  # the classical channel
+                    cc_name = get_cchannel_name(src, bsm_name)
                     cc_info = {self.NAME: cc_name,
                                self.SRC: src,
                                self.DST: bsm_name,
@@ -163,7 +164,7 @@ class RouterNetTopo(Topo):
                         config[self.ALL_C_CHANNEL] = []
                     config[self.ALL_C_CHANNEL].append(cc_info)
 
-                    cc_name = f"CC-{bsm_name}-{src}"
+                    cc_name = get_cchannel_name(bsm_name, src)
                     cc_info = {self.NAME: cc_name,
                                self.SRC: bsm_name,
                                self.DST: src,

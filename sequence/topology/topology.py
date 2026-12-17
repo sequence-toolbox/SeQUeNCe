@@ -15,6 +15,7 @@ if TYPE_CHECKING:
 
 from .node import Node
 from ..components.optical_channel import QuantumChannel, ClassicalChannel
+from .naming import get_qchannel_name, get_cchannel_name
 
 
 class Topology(ABC):
@@ -93,7 +94,7 @@ class Topology(ABC):
             src_str, dst_str = qc[self.SRC], qc[self.DST]
             src_node = self.tl.get_entity_by_name(src_str)
             if src_node is not None:
-                name = qc.get(self.NAME, f"qc-{src_str}-{dst_str}")
+                name = qc.get(self.NAME, get_qchannel_name(src_str, dst_str))
                 distance = qc[self.DISTANCE]
                 attenuation = qc[self.ATTENUATION]
                 qc_obj = QuantumChannel(name, self.tl, attenuation, distance)
@@ -105,7 +106,7 @@ class Topology(ABC):
             src_str, dst_str = cc[self.SRC], cc[self.DST]
             src_node = self.tl.get_entity_by_name(src_str)
             if src_node is not None:
-                name = cc.get(self.NAME, f"cc-{src_str}-{dst_str}")
+                name = cc.get(self.NAME, get_cchannel_name(src_str, dst_str))
                 distance = cc.get(self.DISTANCE, 1000)
                 delay = cc.get(self.DELAY, 0)
                 cc_obj = ClassicalChannel(name, self.tl, distance, delay)
@@ -119,7 +120,7 @@ class Topology(ABC):
             distance = c_connect.get(self.DISTANCE, 1000)
             delay = c_connect.get(self.DELAY, 0)
             for src_str, dst_str in zip([node1, node2], [node2, node1]):
-                name = f"cc-{src_str}-{dst_str}"
+                name = get_cchannel_name(src_str, dst_str)
                 src_obj = self.tl.get_entity_by_name(src_str)
                 if src_obj is not None:
                     cc_obj = ClassicalChannel(name, self.tl, distance, delay)
