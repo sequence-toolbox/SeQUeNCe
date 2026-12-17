@@ -9,7 +9,6 @@ from sequence.topology.node import QKDNode, Node
 from sequence.protocol import StackProtocol
 from sequence.utils.encoding import *
 
-
 # dummy parent class to test BB84 functionality
 class Parent(StackProtocol):
     def __init__(self, owner: "Node", keysize: int, role: str):
@@ -103,3 +102,4 @@ def test_BB84_time_bin():
     tl.init()
     tl.run()
     assert pa.counter == pb.counter == 10
+
