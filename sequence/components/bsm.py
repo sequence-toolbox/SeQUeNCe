@@ -24,6 +24,7 @@ from ..kernel.process import Process
 from ..constants import KET_VECTOR_FORMALISM, DENSITY_MATRIX_FORMALISM
 from ..utils.encoding import *
 from ..utils import log
+from ..utils.naming import get_detector_name
 
 
 def make_bsm(name, timeline: "Timeline", encoding_type='time_bin', phase_error=0, detectors=[]):
@@ -132,7 +133,7 @@ class BSM(Entity):
         if detectors is not None:
             for i, d in enumerate(detectors):
                 if d is not None:
-                    detector = Detector(f"{self.name}_{i}", timeline, **d)
+                    detector = Detector(get_detector_name(self.name, i), timeline, **d)
                     detector.attach(self)
                     detector.owner = self
                 else:

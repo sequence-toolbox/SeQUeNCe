@@ -20,6 +20,7 @@ from ...kernel.event import Event
 from ...kernel.process import Process
 from ...message import Message
 from ...utils import log
+from ...utils.naming import get_qchannel_name, get_cchannel_name, get_bsm_name, get_detector_name
 
 if TYPE_CHECKING:
     from ...kernel.timeline import Timeline
@@ -116,65 +117,6 @@ class SingleHeraldedASurrogate(SingleHeraldedA):
         self.protocol_type = SINGLE_HERALDED_SURROGATE
         self.surrogate: tuple[float, rv_discrete_frozen] = None
 
-    def get_memory_name(self, protocol_name: str) -> str:
-        """Get the memory ID associated with the given protocol instance. 
-        Eg. EGA.router_1.MemoryArray[0] -> router_1.MemoryArray[0]
-        
-        Args:
-            protocol_name (str): The name of the protocol instance.
-
-        Returns:
-            str: The memory ID associated with the given protocol instance.
-        """
-        return protocol_name.split('.', 1)[1]
-    
-    def get_qchannel_name(self, node_name: str, bsm_node_name: str) -> str:
-        """Get the quantum channel name between the given node and BSM node.
-
-        Args:
-            node_name (str): The name of the node.
-            bsm_node_name (str): The name of the BSM node.
-
-        Returns:
-            str: The name of the quantum channel.
-        """
-        return f"qc-{node_name}-{bsm_node_name}"
-
-    def get_detector_name(self, bsm_node_name: str, index: int) -> str:
-        """Get the detector name for the given BSM node and index.
-
-        Args:
-            bsm_node_name (str): The name of the BSM node.
-            index (int): The index of the detector.
-
-        Returns:
-            str: The name of the detector.
-        """
-        return f'{bsm_node_name}.BSM_{index}'
-
-    def get_bsm_name(self, bsm_node_name: str) -> str:
-        """Get the BSM name for the given BSM node.
-
-        Args:
-            bsm_node_name (str): The name of the BSM node.
-
-        Returns:
-            str: The name of the BSM.
-        """
-        return f'{bsm_node_name}.BSM'
-
-    def get_cchannel_name(self, node_name: str, other_node_name: str) -> str:
-        """Get the classical channel name between the given node and other node.
-
-        Args:
-            node_name (str): The name of the node.
-            other_node_name (str): The name of the other node.
-
-        Returns:
-            str: The name of the classical channel.
-        """
-        return f"cc-{node_name}-{other_node_name}"
-
     def get_rtt_count(self) -> float:
         """The primary node will call this method and if it appears first in the reservation path, the RTT is 2.5
            Otherwise, the remote node appears first in the reservation path and the RTT is 2
@@ -218,29 +160,29 @@ class SingleHeraldedASurrogate(SingleHeraldedA):
                     self.surrogate = self.surrogates[key]
                 else:                       # if the surrogate for this key does not exist, create it
                     # get memory efficiency
-                    memory = self.get_memory_name(self.name)
-                    memory_other = self.get_memory_name(self.remote_protocol_name)
+                    memory = self.memory.name
+                    memory_other = self.remote_memo_id
                     memory_efficiency = self.memory_efficiency[memory]
                     memory_efficiency_other = self.memory_efficiency[memory_other]
                     # get quantum channel transmission probability
-                    qchannel = self.get_qchannel_name(self.owner.name, self.middle)
-                    qchannel_other = self.get_qchannel_name(self.remote_node_name, self.middle)
+                    qchannel = get_qchannel_name(self.owner.name, self.middle)
+                    qchannel_other = get_qchannel_name(self.remote_node_name, self.middle)
                     qchannel_transmission_probability = self.qchannel_transmission_probability[qchannel]
                     qchannel_transmission_probability_other = self.qchannel_transmission_probability[qchannel_other]
+                    bsm = get_bsm_name(self.middle)
                     # get detector efficiency
-                    detector1 = self.get_detector_name(self.middle, 0)
-                    detector2 = self.get_detector_name(self.middle, 1)
+                    detector1 = get_detector_name(bsm, 0)
+                    detector2 = get_detector_name(bsm, 1)
                     detector_efficiency1 = self.detector_efficiency[detector1]
                     detector_efficiency2 = self.detector_efficiency[detector2]
                     # get bsm success rate
-                    bsm = self.get_bsm_name(self.middle)
                     bsm_success_rate = self.bsm_success_rate[bsm]
                     # overall success probability per attempt
                     overall_probability = (memory_efficiency * memory_efficiency_other 
                                            * qchannel_transmission_probability * qchannel_transmission_probability_other
                                            * detector_efficiency1 * detector_efficiency2 * bsm_success_rate)
                     # get classical channel delay
-                    cchannel = self.get_cchannel_name(self.owner.name, self.remote_node_name)
+                    cchannel = get_cchannel_name(self.owner.name, self.remote_node_name)
                     cchannel_delay = self.cchannel_delay[cchannel]
                     # get time per entanglement generation attempt
                     rtt_time = 2 * cchannel_delay
@@ -309,7 +251,7 @@ class SingleHeraldedASurrogate(SingleHeraldedA):
                 entanglement_total_time = round(time_per_attempt * number_of_attempts)
                 log.logger.info(f"{self.owner.name} {self.name} surrogate: number of attempts: {number_of_attempts},"
                                    f" time per attempt: {time_per_attempt}, total time: {entanglement_total_time}")
-                cchannel = self.get_cchannel_name(self.owner.name, self.remote_node_name)
+                cchannel = get_cchannel_name(self.owner.name, self.remote_node_name)
                 cchannel_delay = self.cchannel_delay[cchannel]
                 time_before_start = round(cchannel_delay if self.get_rtt_count() == 2 else 2 * cchannel_delay)
                 entanglement_succeed_time = self.owner.timeline.now() - time_before_start + entanglement_total_time

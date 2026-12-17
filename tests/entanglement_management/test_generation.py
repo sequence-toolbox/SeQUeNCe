@@ -18,6 +18,7 @@ from sequence.entanglement_management.generation import (
 )
 
 from sequence.topology.node import Node
+from sequence.utils.naming import get_qchannel_name, get_cchannel_name, get_bsm_name
 from sequence.utils.miscellaneous import set_type_and_formalism
 
 
@@ -411,14 +412,14 @@ def test_single_heralded_surrogate():
         e0.set_seed(0)
         m0.set_seed(1)
         e1.set_seed(2)
-        # Use the hardware names expected by the surrogate.
+        # Use the shared hardware naming rules.
         for node in (e0, e1):
-            qc = QuantumChannel(f"qc-{node.name}-m0", tl, 0, 1e3)
+            qc = QuantumChannel(get_qchannel_name(node.name, m0.name), tl, 0, 1e3)
             qc.set_ends(node, m0.name)
         for src in (e0, e1, m0):
             for dst in (e0, e1, m0):
                 if src.name != dst.name:
-                    cc = ClassicalChannel(f"cc-{src.name}-{dst.name}", tl, 1e3, delay=1e9)
+                    cc = ClassicalChannel(get_cchannel_name(src.name, dst.name), tl, 1e3, delay=1e9)
                     cc.set_ends(src, dst.name)
 
         for node in (e0, e1):
@@ -426,7 +427,7 @@ def test_single_heralded_surrogate():
                                             fidelity=FIDELITY, num_memories=NUM_TESTS)
             node.memory_array.owner = node
         detectors = [{"efficiency": 1, "count_rate": 1e11}] * 2
-        m0.bsm = SingleHeraldedBSM("m0.BSM", tl, detectors=detectors)
+        m0.bsm = SingleHeraldedBSM(get_bsm_name(m0.name), tl, detectors=detectors)
         m0.bsm.owner = m0
         eg_m0 = EntanglementGenerationB.create(m0, "eg_m0", others=["e0", "e1"])
         m0.bsm.attach(eg_m0)
@@ -436,9 +437,9 @@ def test_single_heralded_surrogate():
         SingleHeraldedASurrogate.set_surrogate_parameter_from_timeline(tl)
 
         for i in range(NUM_TESTS):
-            protocol0 = EntanglementGenerationA.create(e0, f"EGA.{e0.memory_array[i].name}", middle="m0", other="e1",
+            protocol0 = EntanglementGenerationA.create(e0, f"local_protocol_{i}", middle="m0", other="e1",
                                                        memory=e0.memory_array[i])
-            protocol1 = EntanglementGenerationA.create(e1, f"EGA.{e1.memory_array[i].name}", middle="m0", other="e0", 
+            protocol1 = EntanglementGenerationA.create(e1, f"remote_protocol_{i}", middle="m0", other="e0",
                                                        memory=e1.memory_array[i])
             for protocol in (protocol0, protocol1):
                 assert isinstance(protocol, SingleHeraldedASurrogate)
