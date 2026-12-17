@@ -20,7 +20,7 @@ from ...kernel.event import Event
 from ...kernel.process import Process
 from ...message import Message
 from ...utils import log
-from ...utils.naming import get_qchannel_name, get_cchannel_name, get_bsm_name, get_detector_name
+from ...topology.naming import get_qchannel_name, get_cchannel_name, get_bsm_name, get_detector_name
 
 if TYPE_CHECKING:
     from ...kernel.timeline import Timeline

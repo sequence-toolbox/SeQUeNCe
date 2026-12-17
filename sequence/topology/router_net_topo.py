@@ -6,7 +6,7 @@ from .topology import Topology as Topo
 from ..kernel.timeline import Timeline
 from ..constants import KET_VECTOR_FORMALISM, SPEED_OF_LIGHT
 from .node import BSMNode, QuantumRouter
-from ..utils.naming import get_bsm_node_name, get_qchannel_name, get_cchannel_name
+from .naming import get_bsm_node_name, get_qchannel_name, get_cchannel_name
 
 
 class RouterNetTopo(Topo):

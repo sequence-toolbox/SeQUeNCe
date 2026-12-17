@@ -15,7 +15,7 @@ if TYPE_CHECKING:
 
 from .node import Node
 from ..components.optical_channel import QuantumChannel, ClassicalChannel
-from ..utils.naming import get_qchannel_name, get_cchannel_name
+from .naming import get_qchannel_name, get_cchannel_name
 
 
 class Topology(ABC):

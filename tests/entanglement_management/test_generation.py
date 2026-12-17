@@ -18,7 +18,7 @@ from sequence.entanglement_management.generation import (
 )
 
 from sequence.topology.node import Node
-from sequence.utils.naming import get_qchannel_name, get_cchannel_name, get_bsm_name
+from sequence.topology.naming import get_qchannel_name, get_cchannel_name, get_bsm_name
 from sequence.utils.miscellaneous import set_type_and_formalism
 
 

@@ -24,7 +24,7 @@ from ..kernel.process import Process
 from ..constants import KET_VECTOR_FORMALISM, DENSITY_MATRIX_FORMALISM
 from ..utils.encoding import *
 from ..utils import log
-from ..utils.naming import get_detector_name
+from ..topology.naming import get_detector_name
 
 
 def make_bsm(name, timeline: "Timeline", encoding_type='time_bin', phase_error=0, detectors=[]):

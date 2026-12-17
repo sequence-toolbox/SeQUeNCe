@@ -36,7 +36,7 @@ from ..resource_management.resource_manager import ResourceManager
 from ..network_management.network_manager import NetworkManager
 from ..utils.encoding import *
 from ..utils import log
-from ..utils.naming import get_bsm_name
+from .naming import get_bsm_name
 
 
 class Node(Entity):
