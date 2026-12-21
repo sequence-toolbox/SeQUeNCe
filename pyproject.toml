@@ -74,6 +74,7 @@ Changelog = "https://github.com/sequence-toolbox/SeQUeNCe/blob/master/CHANGELOG.
 line-length = 100
 
 [tool.ruff.format]
+quote-style = "double"
 skip-magic-trailing-comma = true
 docstring-code-format = true
 docstring-code-line-length = 79
