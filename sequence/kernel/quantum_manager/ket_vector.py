@@ -5,6 +5,7 @@ This costs O(2^(k+m)), where k is the number of qubits in the combined state and
 the gate acts on. Since m is usually 1 or 2, it is fixed and small, making the cost O(2^k) and avoiding full
 O(4^k) operators and swap matrices.
 """
+
 from __future__ import annotations
 
 import numpy as np
@@ -16,6 +17,7 @@ from ..quantum_gates import SUPPORTED_GATES, gate_matrix
 from ...constants import KET_VECTOR_FORMALISM
 
 from typing import TYPE_CHECKING
+
 if TYPE_CHECKING:
     from ...components.circuit import Circuit
 
@@ -36,12 +38,12 @@ def _apply(tensor: np.ndarray, axes: list[int], gate: np.ndarray) -> np.ndarray:
         reshape + moveaxis back                  # restore the original axis order
     """
     m = len(axes)
-    front = list(range(m))                       # destination axes 0..m-1
-    t = np.moveaxis(tensor, axes, front)         # target qubit(s) -> front (a view; no copy)
+    front = list(range(m))  # destination axes 0..m-1
+    t = np.moveaxis(tensor, axes, front)  # target qubit(s) -> front (a view; no copy)
     shp = t.shape
     # Group target and other axes into rows and columns, apply the gate, then restore the tensor shape.
-    t = (gate @ t.reshape(2 ** m, -1)).reshape(shp)
-    return np.moveaxis(t, front, axes)           # move the axes back where they were
+    t = (gate @ t.reshape(2**m, -1)).reshape(shp)
+    return np.moveaxis(t, front, axes)  # move the axes back where they were
 
 
 @QuantumManager.register(KET_VECTOR_FORMALISM)
@@ -65,7 +67,9 @@ class QuantumManagerKet(QuantumManager):
         self.states[key] = KetState(state, [key])
         return key
 
-    def run_circuit(self, circuit: Circuit, keys: list[int], meas_samp: float = None) -> dict[int, int]:
+    def run_circuit(
+        self, circuit: Circuit, keys: list[int], meas_samp: float = None
+    ) -> dict[int, int]:
         """Apply a circuit to the qubits named by `keys`.
 
         Each gate is applied by tensor contraction. This costs O(2^(k+m)) = O(2^k) ,
@@ -73,9 +77,9 @@ class QuantumManagerKet(QuantumManager):
 
         Args:
             circuit (Circuit): quantum circuit to apply.
-            keys (list[int]): keys of the qubits to apply the circuit to, 
+            keys (list[int]): keys of the qubits to apply the circuit to,
                               in circuit-qubit order; may span several separate KetStates.
-            meas_samp (float): random sample in [0, 1) used for measurement; 
+            meas_samp (float): random sample in [0, 1) used for measurement;
                                required when the circuit measures any qubit.
 
         Returns:
@@ -84,14 +88,16 @@ class QuantumManagerKet(QuantumManager):
         """
         unsupported = [g[0] for g in circuit.gates if g[0] not in SUPPORTED_GATES]
         if unsupported:
-            raise NotImplementedError(f"QuantumManagerKet.run_circuit received unsupported gate(s): {unsupported}")
+            raise NotImplementedError(
+                f"QuantumManagerKet.run_circuit received unsupported gate(s): {unsupported}"
+            )
         validate_circuit_run(circuit, keys, meas_samp)
 
         # Combine distinct KetStates and record their qubit order. Deduplicate by object identity if needed.
         old_states, all_keys, seen = [], [], set()
         for key in keys:
             qstate = self.states[key]
-            if id(qstate) not in seen:             # skip states already pulled in
+            if id(qstate) not in seen:  # skip states already pulled in
                 seen.add(id(qstate))
                 old_states.append(qstate.state)
                 all_keys += qstate.keys
@@ -101,13 +107,13 @@ class QuantumManagerKet(QuantumManager):
 
         # Apply each gate by contraction
         k = len(all_keys)
-        tensor = state.reshape((2,) * k)           # flat 2^k vector -> k-axis grid
+        tensor = state.reshape((2,) * k)  # flat 2^k vector -> k-axis grid
         key_to_axis = {key: i for i, key in enumerate(all_keys)}
         for name, indices, arg in circuit.gates:
             # Map circuit key positions to tensor axes in gate-qubit order.
             axes = [key_to_axis[keys[i]] for i in indices]
             tensor = _apply(tensor, axes, gate_matrix(name, arg))
-        new_state = tensor.reshape(-1)             # back to a flat 2^k vector
+        new_state = tensor.reshape(-1)  # back to a flat 2^k vector
 
         if len(circuit.measured_qubits) == 0:
             # No measurement: create a new KetState
@@ -166,7 +172,7 @@ class QuantumManagerKet(QuantumManager):
     def reorder_qubits_ascending_keys(self, state: KetState) -> None:
         """Update the quantum state (in-place) to match the ascending order of keys.
            Meanwhile, the reordered state is also set in the quantum manager.
-        
+
         Args:
             state (KetState): The quantum state to reorder.
         """
@@ -193,7 +199,9 @@ class QuantumManagerKet(QuantumManager):
         """
         self.set([key], [complex(0), complex(1)])
 
-    def _measure(self, state: np.ndarray, keys: list[int], all_keys: list[int], meas_samp: float) -> dict[int, int]:
+    def _measure(
+        self, state: np.ndarray, keys: list[int], all_keys: list[int], meas_samp: float
+    ) -> dict[int, int]:
         """Measure `keys` and collapse their shared state.
 
         The measured axes are flattened into 2^m outcomes, where m is the number of measured qubits and
@@ -216,7 +224,7 @@ class QuantumManagerKet(QuantumManager):
 
         # Group measured axes into rows in `keys` order; `keys[0]` is the most-significant outcome bit.
         meas_axes = [all_keys.index(key) for key in keys]
-        t = np.moveaxis(arr, meas_axes, range(m)).reshape(2 ** m, -1)
+        t = np.moveaxis(arr, meas_axes, range(m)).reshape(2**m, -1)
 
         # Compute Born probabilities and sample from their cumulative distribution.
         probs = np.sum(t.conjugate() * t, axis=1).real

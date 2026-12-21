@@ -13,9 +13,7 @@ from .storage import InMemoryStorage, Record
 
 
 def delivery_records_for(
-    owner_name: str,
-    storage: InMemoryStorage,
-    delivery_event: EventType,
+    owner_name: str, storage: InMemoryStorage, delivery_event: EventType
 ) -> list[Record]:
     """Return DELIVERY-like records associated with a node.
 
@@ -109,11 +107,7 @@ class CounterMetric(Metric):
     @property
     def output_keys(self) -> frozenset[str]:
         return frozenset(
-            {
-                f"{self.prefix}_failures",
-                f"{self.prefix}_success",
-                f"{self.prefix}_success_rate",
-            }
+            {f"{self.prefix}_failures", f"{self.prefix}_success", f"{self.prefix}_success_rate"}
         )
 
     def failures(self, owner_name: str) -> int:
@@ -582,7 +576,8 @@ class MemoryUtilizationRatioMetric(Metric):
             or NaN.
         """
         records = [
-            record for record in storage.get_by_owner(owner_name)
+            record
+            for record in storage.get_by_owner(owner_name)
             if record.event_type == self.update_event
         ]
         if not records:

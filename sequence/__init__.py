@@ -3,6 +3,7 @@
 Example usage:
     ```
     import sequence as sq
+
     timeline = sq.Timeline()
     memory = sq.Memory(...)
     ```

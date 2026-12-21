@@ -30,7 +30,9 @@ The forwarding protocol reads the forwarding table written by the **routing** pr
 When constructing the network manager, the `NewNetworkManager` function of the `sequence.network_management.network_manager` module is used. This function will automatically create the default reservation and routing protocol stack and install it into the network manager.
 
 ```python
-def NewNetworkManager(owner: "sq.QuantumRouter", memory_array_name: str, component_templates: dict = {}) -> "sq.NetworkManager":
+def NewNetworkManager(
+    owner: "sq.QuantumRouter", memory_array_name: str, component_templates: dict = {}
+) -> "sq.NetworkManager":
     """Function to create a new network manager.
 
     Will create a network manager with default protocol stack.
@@ -52,7 +54,7 @@ def NewNetworkManager(owner: "sq.QuantumRouter", memory_array_name: str, compone
         case "distributed":
             routing_protocol_cls = DistributedRoutingProtocol
         case _:
-            raise NotImplementedError(f"Routing protocol {routing} not implemented.")   
+            raise NotImplementedError(f"Routing protocol {routing} not implemented.")
     routing = routing_protocol_cls(owner, f"{routing_protocol_cls.__name__}")
     manager.set_routing_protocol(routing)
     forwarding_protocol = ForwardingProtocol(owner, owner.name + ".ForwardingProtocol")
@@ -310,7 +312,7 @@ With the network built, we are now ready to make requests of the network manager
 We will make one request at one network node, asking for 25 memories to be entangled starting at 1 second and ending at 2 seconds (the end of our simulation). At the end of the simulation we will print out the entanglement state of memories in a manner similar to chapter 4.
 
 ```python
-# the start and end nodes may be edited as desired 
+# the start and end nodes may be edited as desired
 start_node_name = "end1"
 end_node_name = "end2"
 node1 = node2 = None
@@ -330,10 +332,14 @@ tl.run()
 print(node1, "memories")
 print("Index:\tEntangled Node:\tFidelity:\tEntanglement Time:")
 for info in node1.resource_manager.memory_manager:
-		print("{:6}\t{:15}\t{:9}\t{}".format(str(info.index),
-                                         str(info.remote_node),
-                                         str(info.fidelity),
-                                         str(info.entangle_time * 1e-12)))
+    print(
+        "{:6}\t{:15}\t{:9}\t{}".format(
+            str(info.index),
+            str(info.remote_node),
+            str(info.fidelity),
+            str(info.entangle_time * 1e-12),
+        )
+    )
 ```
 
 We should notice that all memories are entangled with the specified distant node, that they have fidelity above our specified threshold, and that the entangled time is between 1 and 2 seconds.

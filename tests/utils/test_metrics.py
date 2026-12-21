@@ -111,10 +111,7 @@ def test_record_rejects_missing_required_kwargs():
 def test_record_rejects_kwargs_on_none_payload_event():
     custom = metrics.register_event_type("BARE_EVENT")
     custom_metric = CounterMetric(
-        prefix="bare",
-        failure_event=custom,
-        success_event=custom,
-        rate_field="bare_rate",
+        prefix="bare", failure_event=custom, success_event=custom, rate_field="bare_rate"
     )
     metrics.register_metric(custom_metric)
     metrics.enable([custom_metric])
@@ -254,21 +251,13 @@ def test_collect_trial_metrics_computes_throughput_from_deliveries():
     metrics.register_time_provider(timeline)
     metrics.enable([metrics.TIME_TO_SERVE_METRIC, metrics.THROUGHPUT_METRIC])
 
-    res = Reservation('left', 'right', int(1e12), int(2e12), 1, 0.9, entanglement_number=10, identity=10)
-    
-    metrics.record(
-        EventTypes.DELIVERY,
-        "right",
-        fidelity=0.91,
-        **res,
+    res = Reservation(
+        "left", "right", int(1e12), int(2e12), 1, 0.9, entanglement_number=10, identity=10
     )
+
+    metrics.record(EventTypes.DELIVERY, "right", fidelity=0.91, **res)
     timeline.time = int(2e12)
-    metrics.record(
-        EventTypes.DELIVERY,
-        "right",
-        fidelity=0.91,
-        **res,
-    )
+    metrics.record(EventTypes.DELIVERY, "right", fidelity=0.91, **res)
 
     trial = metrics.collect_trial_metrics("left")
 
@@ -344,7 +333,14 @@ def test_collect_trial_metrics_ep_fields_and_time_to_serve():
             return current
 
     metrics.register_time_provider(AdvancingTimeline())
-    metrics.enable([metrics.EP_METRIC, metrics.TIME_TO_SERVE_METRIC, metrics.PURIFIED_FIDELITIES_METRIC, metrics.THROUGHPUT_METRIC])
+    metrics.enable(
+        [
+            metrics.EP_METRIC,
+            metrics.TIME_TO_SERVE_METRIC,
+            metrics.PURIFIED_FIDELITIES_METRIC,
+            metrics.THROUGHPUT_METRIC,
+        ]
+    )
 
     metrics.record(EventTypes.EP_SUCCESS, "left", **_ep_success_kwargs(fidelity=0.7))
     metrics.record(EventTypes.EP_SUCCESS, "left", **_ep_success_kwargs(fidelity=0.75))
@@ -354,10 +350,7 @@ def test_collect_trial_metrics_ep_fields_and_time_to_serve():
             EventTypes.DELIVERY,
             "right",
             **_delivery_kwargs(
-                initiator="left",
-                responder="right",
-                fidelity=0.7 + i * 0.01,
-                entanglement_number=3,
+                initiator="left", responder="right", fidelity=0.7 + i * 0.01, entanglement_number=3
             ),
         )
 
@@ -385,9 +378,7 @@ def test_collect_trial_metrics_time_to_serve_nan_when_target_not_reached():
 def test_collect_trial_metrics_delivery_owner_defaults_to_owner():
     metrics.enable([metrics.TIME_TO_SERVE_METRIC])
     metrics.record(
-        EventTypes.DELIVERY,
-        "right",
-        **_delivery_kwargs(start_time=0, entanglement_number=1),
+        EventTypes.DELIVERY, "right", **_delivery_kwargs(start_time=0, entanglement_number=1)
     )
 
     trial = metrics.collect_trial_metrics("right")
@@ -397,18 +388,8 @@ def test_collect_trial_metrics_delivery_owner_defaults_to_owner():
 
 def test_aggregate_trial_metrics_computes_avg_and_std():
     trials = [
-        {
-            "eg_failures": 10,
-            "eg_success": 5,
-            "eg_success_rate": 0.5,
-            "app_throughput": 1.0,
-        },
-        {
-            "eg_failures": 12,
-            "eg_success": 6,
-            "eg_success_rate": 0.5,
-            "app_throughput": 2.0,
-        },
+        {"eg_failures": 10, "eg_success": 5, "eg_success_rate": 0.5, "app_throughput": 1.0},
+        {"eg_failures": 12, "eg_success": 6, "eg_success_rate": 0.5, "app_throughput": 2.0},
     ]
 
     aggregated = metrics.aggregate_trial_metrics(trials)
@@ -420,14 +401,7 @@ def test_aggregate_trial_metrics_computes_avg_and_std():
 
 
 def test_aggregate_trial_metrics_single_trial_has_zero_std():
-    trials = [
-        {
-            "eg_failures": 3,
-            "eg_success": 1,
-            "eg_success_rate": 0.25,
-            "app_throughput": 4.0,
-        }
-    ]
+    trials = [{"eg_failures": 3, "eg_success": 1, "eg_success_rate": 0.25, "app_throughput": 4.0}]
 
     aggregated = metrics.aggregate_trial_metrics(trials)
 
@@ -456,16 +430,8 @@ def test_aggregate_trial_metrics_ignores_non_finite_values():
 
 def test_aggregate_trial_metrics_flattens_purified_fidelities():
     trials = [
-        {
-            "ep_success_rate": 0.6,
-            "purified_fidelities": [0.7, 0.75],
-            "time_to_serve": 10.0,
-        },
-        {
-            "ep_success_rate": 0.7,
-            "purified_fidelities": [0.8],
-            "time_to_serve": 9.0,
-        },
+        {"ep_success_rate": 0.6, "purified_fidelities": [0.7, 0.75], "time_to_serve": 10.0},
+        {"ep_success_rate": 0.7, "purified_fidelities": [0.8], "time_to_serve": 9.0},
     ]
 
     aggregated = metrics.aggregate_trial_metrics(trials)
@@ -535,9 +501,7 @@ def test_bell_pair_utilization_computes_eg_over_deliveries():
     metrics.record(EventTypes.EG_SUCCESS, "mid", **_eg_success_kwargs())
     metrics.record(EventTypes.EG_SUCCESS, "mid", **_eg_success_kwargs())
     metrics.record(
-        EventTypes.DELIVERY,
-        "right",
-        **_delivery_kwargs(initiator="left", responder="right"),
+        EventTypes.DELIVERY, "right", **_delivery_kwargs(initiator="left", responder="right")
     )
     metrics.record(
         EventTypes.DELIVERY,
@@ -567,10 +531,7 @@ def test_bell_pair_utilization_enable_records_eg_and_delivery():
 
     records = metrics.storage.get_all()
     assert len(records) == 2
-    assert {record.event_type for record in records} == {
-        EventTypes.EG_SUCCESS,
-        EventTypes.DELIVERY,
-    }
+    assert {record.event_type for record in records} == {EventTypes.EG_SUCCESS, EventTypes.DELIVERY}
 
 
 def test_admission_rate_computes_approved_over_total():
@@ -578,8 +539,12 @@ def test_admission_rate_computes_approved_over_total():
 
     metrics.record(EventTypes.RESERVATION_APPROVED, "n0", **_reservation_outcome_kwargs())
     metrics.record(EventTypes.RESERVATION_APPROVED, "n0", **_reservation_outcome_kwargs(identity=2))
-    metrics.record(EventTypes.RESERVATION_REJECTED, "n0", **_reservation_outcome_kwargs(identity=3, path=[]))
-    metrics.record(EventTypes.RESERVATION_APPROVED, "other", **_reservation_outcome_kwargs(identity=4))
+    metrics.record(
+        EventTypes.RESERVATION_REJECTED, "n0", **_reservation_outcome_kwargs(identity=3, path=[])
+    )
+    metrics.record(
+        EventTypes.RESERVATION_APPROVED, "other", **_reservation_outcome_kwargs(identity=4)
+    )
 
     trial = metrics.collect_trial_metrics("n0")
     assert trial["admission_failures"] == 1
@@ -629,9 +594,7 @@ def test_memory_utilization_ratio_time_weighted_average():
     # t=0..100: 2/10 busy; t=100..300: 5/10 busy; collect at t=300
     timeline.time = 0
     metrics.record(
-        EventTypes.MEMORY_UPDATE,
-        "n0",
-        **_memory_update_kwargs(occupied_count=1, entangled_count=1),
+        EventTypes.MEMORY_UPDATE, "n0", **_memory_update_kwargs(occupied_count=1, entangled_count=1)
     )
     timeline.time = 100
     metrics.record(
@@ -712,11 +675,7 @@ def test_reservation_success_rate_partial_completion():
 
     metrics.record(EventTypes.RESERVATION_APPROVED, "n0", **_reservation_outcome_kwargs(identity=1))
     metrics.record(EventTypes.RESERVATION_APPROVED, "n0", **_reservation_outcome_kwargs(identity=2))
-    metrics.record(
-        EventTypes.DELIVERY,
-        "n0",
-        **_delivery_kwargs(identity=1, entanglement_number=1),
-    )
+    metrics.record(EventTypes.DELIVERY, "n0", **_delivery_kwargs(identity=1, entanglement_number=1))
 
     trial = metrics.collect_trial_metrics("n0")
     assert trial["reservation_success_rate"] == pytest.approx(0.5)
@@ -730,11 +689,7 @@ def test_reservation_success_rate_requires_entanglement_number_deliveries():
         "n0",
         **_reservation_outcome_kwargs(identity=1, entanglement_number=2),
     )
-    metrics.record(
-        EventTypes.DELIVERY,
-        "n0",
-        **_delivery_kwargs(identity=1, entanglement_number=2),
-    )
+    metrics.record(EventTypes.DELIVERY, "n0", **_delivery_kwargs(identity=1, entanglement_number=2))
 
     trial = metrics.collect_trial_metrics("n0")
     assert trial["reservation_success_rate"] == 0.0
@@ -787,7 +742,9 @@ def test_jains_fairness_index_unequal_with_starvation():
     metrics.record(EventTypes.RESERVATION_APPROVED, "n0", **_reservation_outcome_kwargs(identity=1))
     metrics.record(EventTypes.RESERVATION_APPROVED, "n1", **_reservation_outcome_kwargs(identity=2))
     for _ in range(4):
-        metrics.record(EventTypes.DELIVERY, "n0", **_delivery_kwargs(identity=1, entanglement_number=1))
+        metrics.record(
+            EventTypes.DELIVERY, "n0", **_delivery_kwargs(identity=1, entanglement_number=1)
+        )
 
     trial = metrics.collect_trial_metrics("n0")
     # x = [4, 0] → (4)^2 / (2 * 16) = 0.5

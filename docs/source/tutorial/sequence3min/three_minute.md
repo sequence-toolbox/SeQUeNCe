@@ -60,7 +60,13 @@ Finally, we initialize the timeline, start Alice's request to Bob, and run the s
 tl.init()
 alice = "router_0"
 bob = "router_1"
-name_to_app[alice].start(responder=bob, start_t=1 * constants.SECOND, end_t=2.5 * constants.SECOND, memo_size=1, fidelity=0.8)
+name_to_app[alice].start(
+    responder=bob,
+    start_t=1 * constants.SECOND,
+    end_t=2.5 * constants.SECOND,
+    memo_size=1,
+    fidelity=0.8,
+)
 tl.run()
 ```
 

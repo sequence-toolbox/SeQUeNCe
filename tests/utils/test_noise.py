@@ -32,7 +32,9 @@ def depolarise_manual_two_qubit(rho: np.ndarray, p: float) -> np.ndarray:
     return out
 
 
-def depolarise_manual_two_qubit_embedded(rho: np.ndarray, p: float, target_positions: list[int], n: int) -> np.ndarray:
+def depolarise_manual_two_qubit_embedded(
+    rho: np.ndarray, p: float, target_positions: list[int], n: int
+) -> np.ndarray:
     """Manual two-qubit depolarising channel embedded in an n-qubit state."""
     out = (1 - p) * rho.copy()
     weight = p / (len(_TWO_QUBIT_PAULIS) - 1)
@@ -81,7 +83,9 @@ def test_apply_depolarizing_noise_two_qubit_noncontiguous_keys():
     rho000 = np.outer(ket000, ket000.conj())
 
     rho_noise = Noise.apply_depolarizing_noise(rho=rho000, p=p, qubits=qubits, keys=keys)
-    rho_manual = depolarise_manual_two_qubit_embedded(rho000, p, target_positions=[keys.index(q) for q in qubits], n=len(keys))
+    rho_manual = depolarise_manual_two_qubit_embedded(
+        rho000, p, target_positions=[keys.index(q) for q in qubits], n=len(keys)
+    )
 
     assert np.allclose(rho_noise, rho_manual, atol=1e-12), "Channel outputs differ"
     assert np.isclose(np.trace(rho_noise), 1.0, atol=1e-12), "Trace not preserved"
@@ -105,7 +109,7 @@ def test_apply_depolarizing_noise_single_qubit():
 
 def test_apply_measurement_noise():
     """Test measurement noise behavior at edge cases: 0 (no flip) and 1 (always flip)."""
-    
+
     # Case 1: error_rate = 0 → no flip should occur
     circuit = Circuit(size=1)
     Noise.apply_measurement_noise(circuit, meas_error_rate=0.0, qubit_index=0)

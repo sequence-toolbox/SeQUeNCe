@@ -76,8 +76,7 @@ JAINS_FAIRNESS_INDEX_METRIC = JainFairnessIndexMetric(
 
 # Resource Management Metrics
 MEMORY_UTILIZATION_RATIO_METRIC = MemoryUtilizationRatioMetric(
-    key="memory_utilization_ratio",
-    update_event=EventTypes.MEMORY_UPDATE,
+    key="memory_utilization_ratio", update_event=EventTypes.MEMORY_UPDATE
 )
 MEMORY_DECOHERENCE_RATE_METRIC = CounterMetric(
     prefix="memory_decoherence",
@@ -97,19 +96,14 @@ arXiv:2603.27570, 2026.
 """
 
 # Application Metrics
-THROUGHPUT_METRIC = ThroughputMetric(
-    key="app_throughput",
-    delivery_event=EventTypes.DELIVERY,
-)
-TIME_TO_SERVE_METRIC = TimeToServeMetric(
-    key="time_to_serve",
-    delivery_event=EventTypes.DELIVERY,
-)
+THROUGHPUT_METRIC = ThroughputMetric(key="app_throughput", delivery_event=EventTypes.DELIVERY)
+TIME_TO_SERVE_METRIC = TimeToServeMetric(key="time_to_serve", delivery_event=EventTypes.DELIVERY)
 BELL_PAIR_UTILIZATION_METRIC = BellPairUtilizationMetric(
     key="bell_pair_utilization",
     pair_event=EventTypes.EG_SUCCESS,
     delivery_event=EventTypes.DELIVERY,
 )
+
 
 def register_builtin_metrics() -> None:
     """Register all built-in metrics with the global registry."""

@@ -12,27 +12,34 @@ class PeriodicApp(sq.App):
     def start(self):
         now = self.node.timeline.now()
         nm = self.node.network_manager
-        nm.request(self.other, start_time=(now + 1e12), end_time=(now + PERIOD),
-                   memory_size=self.memory_size,
-                   target_fidelity=self.target_fidelity)
+        nm.request(
+            self.other,
+            start_time=(now + 1e12),
+            end_time=(now + PERIOD),
+            memory_size=self.memory_size,
+            target_fidelity=self.target_fidelity,
+        )
         # schedule future start
         process = sq.Process(self, "start", [])
         event = sq.Event(now + PERIOD, process)
         self.node.timeline.schedule(event)
 
-    def get_reservation_result(self, reservation: 'sq.Reservation', result: bool):
+    def get_reservation_result(self, reservation: "sq.Reservation", result: bool):
         if result:
             print("Reservation approved at time", self.node.timeline.now() * 1e-12)
         else:
             print("Reservation failed at time", self.node.timeline.now() * 1e-12)
 
-    def get_other_reservation(self, reservation: 'sq.Reservation'):
+    def get_other_reservation(self, reservation: "sq.Reservation"):
         pass
 
-    def get_memory(self, info: 'sq.MemoryInfo'):
+    def get_memory(self, info: "sq.MemoryInfo"):
         if info.state == "ENTANGLED" and info.remote_node == self.other:
-            print("\t{} app received memory {} ENTANGLED at time {}".format(
-                self.node.name, info.index, self.node.timeline.now() * 1e-12))
+            print(
+                "\t{} app received memory {} ENTANGLED at time {}".format(
+                    self.node.name, info.index, self.node.timeline.now() * 1e-12
+                )
+            )
             self.node.resource_manager.update(None, info.memory, "RAW")
 
 
@@ -42,7 +49,7 @@ class ResetApp(sq.App):
         self.other_node_name = other_node_name
         self.target_fidelity = target_fidelity
 
-    def get_reservation_result(self, reservation: 'sq.Reservation', result: bool):
+    def get_reservation_result(self, reservation: "sq.Reservation", result: bool):
         pass
 
     def get_other_reservation(self, reservation):
@@ -61,14 +68,16 @@ class ResetApp(sq.App):
         We then free the memory for future use.
         """
 
-        if (info.state == "ENTANGLED" and info.remote_node == self.other_node_name
-                and info.fidelity > self.target_fidelity):
+        if (
+            info.state == "ENTANGLED"
+            and info.remote_node == self.other_node_name
+            and info.fidelity > self.target_fidelity
+        ):
             self.node.resource_manager.update(None, info.memory, "RAW")
 
 
 if __name__ == "__main__":
-
-    log_filename = 'log'
+    log_filename = "log"
 
     network_config = "star_network.json"
     NUM_PERIODS = 5

@@ -1,5 +1,6 @@
 import sequence as sq
 
+
 class Store(object):
     def __init__(self, tl: sq.Timeline):
         self.opening = False
@@ -18,7 +19,7 @@ tl.show_progress = False
 store = Store(tl)
 
 # open store at 7:00
-open_proc = sq.Process(store, 'open', [])
+open_proc = sq.Process(store, "open", [])
 open_event = sq.Event(7, open_proc)
 tl.schedule(open_event)
 
@@ -27,7 +28,7 @@ tl.run()
 print(tl.time, store.opening)
 
 # close store at 19:00
-close_proc = sq.Process(store, 'close', [])
+close_proc = sq.Process(store, "close", [])
 close_event = sq.Event(19, close_proc)
 tl.schedule(close_event)
 

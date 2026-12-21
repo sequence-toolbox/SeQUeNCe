@@ -19,7 +19,7 @@ class BellDiagonalState(State):
         """Constructor for Bell diagonal state class.
 
         Args:
-            diag_elems (list[float]): 4 diagonal elements of 2-qubit density matrix in Bell bases. 
+            diag_elems (list[float]): 4 diagonal elements of 2-qubit density matrix in Bell bases.
                 Default order: Phi+, Phi-, Psi+, Psi- (i.e. I, Z, X, Y errors).
             keys (list[int]): list of keys to this state in quantum manager. Should be length 2.
         """

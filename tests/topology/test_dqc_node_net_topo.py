@@ -24,7 +24,7 @@ def test_sequential_simulation_dqc_node_net_topo_simple():
     # check QC params and capture the auto BSM name
     qc_list = topo.get_qchannels()
     for qc in qc_list:
-        assert qc.distance == 500    # 1000 // 2
+        assert qc.distance == 500  # 1000 // 2
         assert qc.attenuation == 0.0002
     bsm_name = qc_list[0].receiver
     assert bsm_name.startswith("BSM.")

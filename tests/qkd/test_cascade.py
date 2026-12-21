@@ -74,7 +74,7 @@ def test_cascade_run():
     assert pa.counter == pb.counter == KEYNUM
     for k1, k2 in zip(pa.keys, pb.keys):
         assert k1 == k2
-        assert k1 < 2 ** KEYSIZE  # check that key is not too large
+        assert k1 < 2**KEYSIZE  # check that key is not too large
     assert alice.protocol_stack[1].error_bit_rate == 0
 
 

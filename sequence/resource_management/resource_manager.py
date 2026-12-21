@@ -10,10 +10,7 @@ from enum import Enum, auto
 from typing import TYPE_CHECKING
 from collections.abc import Callable
 
-from .reservation_rule_registry import (
-    ReservationRuleGenerator,
-    ReservationRuleRegistry,
-)
+from .reservation_rule_registry import ReservationRuleGenerator, ReservationRuleRegistry
 from ..kernel.event import Event
 from ..kernel.process import Process
 
@@ -87,24 +84,28 @@ class ResourceManagerMessage(Message):
             case ResourceManagerMsgType.EARLY_EXPIRE:
                 self.reservation = kwargs["reservation"]
             case _:
-                raise Exception(f"ResourceManagerMessage gets unknown type of message: {str(self.msg_type)}")
+                raise Exception(
+                    f"ResourceManagerMessage gets unknown type of message: {str(self.msg_type)}"
+                )
 
     def __str__(self) -> str:
-        base = f'type={self.msg_type.name}, ini_protocol_name={self.ini_protocol_name}, ini_node_name={self.ini_node_name}, ini_memories_name={self.ini_memories_name}'
+        base = f"type={self.msg_type.name}, ini_protocol_name={self.ini_protocol_name}, ini_node_name={self.ini_node_name}, ini_memories_name={self.ini_memories_name}"
 
         match self.msg_type:
             case ResourceManagerMsgType.REQUEST:
-                base += f', req_condition_func={self.req_condition_func}, req_args={self.req_args}'
+                base += f", req_condition_func={self.req_condition_func}, req_args={self.req_args}"
             case ResourceManagerMsgType.RESPONSE:
-                base += f', is_approved={self.is_approved}, paired_protocol={self.paired_protocol}, paired_node={self.paired_node}, paired_memories={self.paired_memories}'
+                base += f", is_approved={self.is_approved}, paired_protocol={self.paired_protocol}, paired_node={self.paired_node}, paired_memories={self.paired_memories}"
             case ResourceManagerMsgType.RELEASE_PROTOCOL:
-                base += f', release_protocol={self.protocol}'
+                base += f", release_protocol={self.protocol}"
             case ResourceManagerMsgType.RELEASE_MEMORY:
-                base += f', release_memory={self.memory}'
+                base += f", release_memory={self.memory}"
             case ResourceManagerMsgType.EARLY_EXPIRE:
-                base += f', reservation={self.reservation}'
+                base += f", reservation={self.reservation}"
             case _:
-                raise Exception(f'ResourceManagerMessage got an unknown type of message: {str(self.msg_type)}')
+                raise Exception(
+                    f"ResourceManagerMessage got an unknown type of message: {str(self.msg_type)}"
+                )
         return base
 
 
@@ -125,7 +126,7 @@ class ResourceManager:
 
     def __init__(self, owner: QuantumRouter, memory_array_name: str):
         """Constructor for resource manager.
-        
+
         Args:
             owner (QuantumRouter): node to attach to.
         """
@@ -136,8 +137,8 @@ class ResourceManager:
         self.memory_manager.set_resource_manager(self)
         self.rule_manager = RuleManager()
         self.rule_manager.set_resource_manager(self)
-        self.pending_protocols = [] # Protocols that are requesting remote resource
-        self.waiting_protocols = [] # Protocols that are waiting request from remote resource
+        self.pending_protocols = []  # Protocols that are requesting remote resource
+        self.waiting_protocols = []  # Protocols that are waiting request from remote resource
         self.memory_to_protocol_map = {}
         self.rule_generator = ReservationRuleGenerator()
 
@@ -163,7 +164,9 @@ class ResourceManager:
                         memory_indices = context.memory_indices[memory_size:]
 
                     action_args = {
-                        "mid": context.owner.map_to_middle_node[context.path[context.index + 1]],
+                        "mid": context.owner.map_to_middle_node[
+                            context.path[context.index + 1]
+                        ],
                         "path": context.path,
                         "index": context.index,
                         "name": context.owner.name,
@@ -180,13 +183,19 @@ class ResourceManager:
                         condition_args,
                     )
 
+
                 registry = router.resource_manager.get_reservation_rule_registry()
                 registry.replace(EG_REQUEST, build_eg_request)
         """
         return self.rule_generator.registry
 
-    def generate_load_rules(self, path: list[str], reservation: Reservation, timecards: list[MemoryTimeCard], 
-                            rule_priority: int = 10) -> None:
+    def generate_load_rules(
+        self,
+        path: list[str],
+        reservation: Reservation,
+        timecards: list[MemoryTimeCard],
+        rule_priority: int = 10,
+    ) -> None:
         """Generate and load rules for a given reservation.
 
         Args:
@@ -202,10 +211,14 @@ class ResourceManager:
         for card in timecards:
             if reservation in card.reservations:
                 memory_indices.append(card.memory_index)
-        log.logger.debug(f'Memory indices for reservation {reservation.identity} on node {self.owner.name}: {memory_indices}')
+        log.logger.debug(
+            f"Memory indices for reservation {reservation.identity} on node {self.owner.name}: {memory_indices}"
+        )
 
         index: int = path.index(self.owner.name)
-        rules = self.rule_generator.create_rules(self.owner, path, reservation, memory_indices, index, rule_priority)
+        rules = self.rule_generator.create_rules(
+            self.owner, path, reservation, memory_indices, index, rule_priority
+        )
         for rule in rules:
             rule.set_reservation(reservation)
 
@@ -218,7 +231,6 @@ class ResourceManager:
             process = Process(self.owner.resource_manager, "expire", [rule])
             event = Event(reservation.end_time, process, self.owner.timeline.schedule_counter)
             self.owner.timeline.schedule(event)
-
 
     def load(self, rule: Rule) -> bool:
         """Method to load rules for entanglement management.
@@ -233,10 +245,12 @@ class ResourceManager:
             bool: if rule was loaded successfully.
         """
 
-        log.logger.info(f'{self.owner.name} load rule={rule}')
+        log.logger.info(f"{self.owner.name} load rule={rule}")
         self.rule_manager.load(rule)
 
-        for memory_info in self.memory_manager:  # iterate through each memory, and check if the rule is valid on each memory
+        for memory_info in (
+            self.memory_manager
+        ):  # iterate through each memory, and check if the rule is valid on each memory
             memories_info = rule.is_valid(memory_info)  # is valid means condition is satisfied
             if len(memories_info) > 0:
                 rule.do(memories_info)
@@ -255,11 +269,11 @@ class ResourceManager:
             rule (Rule): rule to remove.
         """
 
-        log.logger.info(f'{self.owner.name} expire rule {rule}')
+        log.logger.info(f"{self.owner.name} expire rule {rule}")
         created_protocols = self.rule_manager.expire(rule)
 
         if created_protocols is None:
-            log.logger.info(f'{self.owner.name} rule does not exist (already expired): {rule}')
+            log.logger.info(f"{self.owner.name} rule does not exist (already expired): {rule}")
             return
 
         while created_protocols:
@@ -283,7 +297,6 @@ class ResourceManager:
             info = self.memory_manager.get_info_by_memory(memory)
             if info.state != MemoryInfo.RAW:
                 self.update(None, memory, MemoryInfo.RAW)
-
 
     def update(self, protocol: EntanglementProtocol | None, memory: Memory, state: str) -> None:
         """Method to update state of memory after completion of entanglement management protocol.
@@ -340,16 +353,26 @@ class ResourceManager:
                 entangled_count += 1
             elif info.state == MemoryInfo.PURIFIED:
                 purified_count += 1
-        metrics.record(EventTypes.MEMORY_UPDATE, self.owner.name, occupied_count=occupied_count, 
-                       entangled_count=entangled_count, purified_count=purified_count, 
-                       total_memories=len(self.memory_manager))
+        metrics.record(
+            EventTypes.MEMORY_UPDATE,
+            self.owner.name,
+            occupied_count=occupied_count,
+            entangled_count=entangled_count,
+            purified_count=purified_count,
+            total_memories=len(self.memory_manager),
+        )
 
     def get_memory_manager(self) -> MemoryManager:
         assert self.memory_manager is not None
         return self.memory_manager
 
-    def send_request(self, protocol: EntanglementProtocol, req_dst: str | None,
-                     req_condition_func: RequestConditionFunc, req_args: Arguments):
+    def send_request(
+        self,
+        protocol: EntanglementProtocol,
+        req_dst: str | None,
+        req_condition_func: RequestConditionFunc,
+        req_args: Arguments,
+    ):
         """Method to send protocol request to another node.
 
         Send the request to pair the local 'protocol' with the protocol on the remote node 'req_dst'.
@@ -370,8 +393,14 @@ class ResourceManager:
         if protocol not in self.pending_protocols:
             self.pending_protocols.append(protocol)
         memo_names = [memo.name for memo in protocol.memories]
-        msg = ResourceManagerMessage(ResourceManagerMsgType.REQUEST, protocol=protocol.name, node=self.owner.name,
-                                     memories=memo_names, req_condition_func=req_condition_func, req_args=req_args)
+        msg = ResourceManagerMessage(
+            ResourceManagerMsgType.REQUEST,
+            protocol=protocol.name,
+            node=self.owner.name,
+            memories=memo_names,
+            req_condition_func=req_condition_func,
+            req_args=req_args,
+        )
         self.owner.send_message(req_dst, msg)
         log.logger.debug(f"{self.owner.name} send {msg.msg_type.name} message to {req_dst}")
 
@@ -391,20 +420,36 @@ class ResourceManager:
                 # select the wait-for-request protocol to respond to the message
                 protocol = msg.req_condition_func(self.waiting_protocols, msg.req_args)
                 if protocol is not None:
-                    protocol.set_others(msg.ini_protocol_name, msg.ini_node_name, msg.ini_memories_name)
+                    protocol.set_others(
+                        msg.ini_protocol_name, msg.ini_node_name, msg.ini_memories_name
+                    )
                     memo_names = [memo.name for memo in protocol.memories]
-                    new_msg = ResourceManagerMessage(ResourceManagerMsgType.RESPONSE, protocol=msg.ini_protocol_name,
-                                node=msg.ini_node_name, memories=msg.ini_memories_name, is_approved=True,
-                                paired_protocol=protocol.name, paired_node=self.owner.name, paired_memories=memo_names)
+                    new_msg = ResourceManagerMessage(
+                        ResourceManagerMsgType.RESPONSE,
+                        protocol=msg.ini_protocol_name,
+                        node=msg.ini_node_name,
+                        memories=msg.ini_memories_name,
+                        is_approved=True,
+                        paired_protocol=protocol.name,
+                        paired_node=self.owner.name,
+                        paired_memories=memo_names,
+                    )
                     self.owner.send_message(src, new_msg)
                     self.waiting_protocols.remove(protocol)
                     self.owner.protocols.append(protocol)
                     protocol.start()
                 else:
                     # none of the self.waiting_protocol satisfy the req_condition_func --> is_approved=False
-                    new_msg = ResourceManagerMessage(ResourceManagerMsgType.RESPONSE, protocol=msg.ini_protocol_name,
-                                                    node=msg.ini_node_name, memories=msg.ini_memories_name, is_approved=False,
-                                                    paired_protocol=None, paired_node=None, paired_memories=None)
+                    new_msg = ResourceManagerMessage(
+                        ResourceManagerMsgType.RESPONSE,
+                        protocol=msg.ini_protocol_name,
+                        node=msg.ini_node_name,
+                        memories=msg.ini_memories_name,
+                        is_approved=False,
+                        paired_protocol=None,
+                        paired_node=None,
+                        paired_memories=None,
+                    )
                     self.owner.send_message(src, new_msg)
 
             case ResourceManagerMsgType.RESPONSE:
@@ -420,7 +465,9 @@ class ResourceManager:
                     return
 
                 if msg.is_approved:
-                    protocol.set_others(msg.paired_protocol, msg.paired_node, msg.paired_memories)  # pairing (cost one round-trip-time)
+                    protocol.set_others(
+                        msg.paired_protocol, msg.paired_node, msg.paired_memories
+                    )  # pairing (cost one round-trip-time)
                     if protocol.is_ready():
                         self.pending_protocols.remove(protocol)
                         self.owner.protocols.append(protocol)
@@ -450,7 +497,7 @@ class ResourceManager:
                         if memory.name == target_id:
                             protocol.release()
                             return
-            
+
             case ResourceManagerMsgType.EARLY_EXPIRE:
                 self.expire_rules_by_reservation(msg.reservation)
                 self.owner.network_manager.remove_reservation_from_timecards(msg.reservation)
@@ -464,7 +511,12 @@ class ResourceManager:
             reservation = getattr(app, "memo_to_reservation", {}).get(memo_info.index)
             if reservation is not None:
                 identity = reservation.identity
-        metrics.record(EventTypes.MEMORY_EXPIRED, self.owner.name, memory_index=memo_info.index, identity=identity)
+        metrics.record(
+            EventTypes.MEMORY_EXPIRED,
+            self.owner.name,
+            memory_index=memo_info.index,
+            identity=identity,
+        )
         self.update(None, memory, MemoryInfo.RAW)
 
     def release_remote_protocol(self, dst: str, protocol: str) -> None:
@@ -479,7 +531,9 @@ class ResourceManager:
             protocol (str): name of protocol to release on node.
         """
 
-        msg = ResourceManagerMessage(ResourceManagerMsgType.RELEASE_PROTOCOL, protocol=protocol, node='', memories=[])
+        msg = ResourceManagerMessage(
+            ResourceManagerMsgType.RELEASE_PROTOCOL, protocol=protocol, node="", memories=[]
+        )
         self.owner.send_message(dst, msg)
 
     def release_remote_memory(self, dst: str, memory_id: str) -> None:
@@ -495,42 +549,52 @@ class ResourceManager:
             memory_id (str): name of memory to release.
         """
 
-        msg = ResourceManagerMessage(ResourceManagerMsgType.RELEASE_MEMORY, protocol="", 
-                                     node="", memories=[], memory_id=memory_id)
+        msg = ResourceManagerMessage(
+            ResourceManagerMsgType.RELEASE_MEMORY,
+            protocol="",
+            node="",
+            memories=[],
+            memory_id=memory_id,
+        )
         self.owner.send_message(dst, msg)
 
     def expire_remote_rules(self, dst: str, reservation: Reservation) -> None:
         """Expire rules (associated with the reservation) on distant nodes.
 
-        This is used when the request is finished before end_time. 
+        This is used when the request is finished before end_time.
         The rules associated with the request's reservation should be expired when the request is finished.
         Otherwise the quantum network keeps generating entanglement till the end_time, which is not desired.
 
         Typically, the initiator will call this method to expire the rules on the intermediate nodes.
-        Meanwhile, the initiator and responder will directly call self.expire_rules_by_reservation() 
+        Meanwhile, the initiator and responder will directly call self.expire_rules_by_reservation()
                    to expire the rules on their own node, since they are aware of the reservation is finished.
 
         Args:
             dst (str): name of destination node.
             reservation (Reservation): the rules created by this reservation will expire
         """
-        msg = ResourceManagerMessage(ResourceManagerMsgType.EARLY_EXPIRE, reservation=reservation, 
-                                     protocol="", node="", memories=[])
+        msg = ResourceManagerMessage(
+            ResourceManagerMsgType.EARLY_EXPIRE,
+            reservation=reservation,
+            protocol="",
+            node="",
+            memories=[],
+        )
         self.owner.send_message(dst, msg)
 
     def __str__(self) -> str:
         return self.name
 
     def expire_rules_by_reservation(self, reservation: Reservation) -> None:
-        '''expire rules created by the reservation
-        
+        """expire rules created by the reservation
+
         Args:
             reservation: the rules created by this reservation will expire
-        '''
+        """
         rule_to_expire = []
         for rule in self.rule_manager.rules:
             if rule.reservation == reservation:
                 rule_to_expire.append(rule)
-        
+
         for rule in rule_to_expire:
             self.expire(rule)

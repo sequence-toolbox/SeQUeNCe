@@ -25,5 +25,5 @@ def test_update_cchannel_delay():
     update_cchannel_delay(topo, classical_delay_node=100, classical_delay_hop=20)
 
     # after update: the classical channel delay varies based on the distance and hop count
-    assert cc_01.delay == cc_12.delay == 150 * MICROSECOND # 50 + 100
-    assert cc_02.delay == 220 * MICROSECOND # 100 + 20 + 100
+    assert cc_01.delay == cc_12.delay == 150 * MICROSECOND  # 50 + 100
+    assert cc_02.delay == 220 * MICROSECOND  # 100 + 20 + 100

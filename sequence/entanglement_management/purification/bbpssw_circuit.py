@@ -4,6 +4,7 @@ This module defines code to support the BBPSSW protocol for entanglement purific
 Success results are pre-determined based on network parameters.
 Also defined is the message type used by the BBPSSW code.
 """
+
 from __future__ import annotations
 from functools import lru_cache
 from typing import TYPE_CHECKING
@@ -56,7 +57,7 @@ class BBPSSWCircuit(PurificationProtocol):
             meas_memo (Memory): Memory to measure and discard.
         """
         super().__init__(owner, name, kept_memo, meas_memo)
-        self.protocol_type = 'bbpssw'
+        self.protocol_type = "bbpssw"
 
     def start(self) -> None:
         """Method to start entanglement purification.
@@ -90,11 +91,14 @@ class BBPSSWCircuit(PurificationProtocol):
         super().start()
         meas_samp = self.owner.get_generator().random()
         self.meas_res = self.owner.timeline.quantum_manager.run_circuit(
-            self.circuit, [self.kept_memo.qstate_key, self.meas_memo.qstate_key], meas_samp)
+            self.circuit, [self.kept_memo.qstate_key, self.meas_memo.qstate_key], meas_samp
+        )
         self.meas_res = self.meas_res[self.meas_memo.qstate_key]
         dst = self.kept_memo.entangled_memory["node_id"]
 
-        message = BBPSSWMessage(BBPSSWMsgType.PURIFICATION_RES, self.remote_protocol_name, meas_res=self.meas_res)
+        message = BBPSSWMessage(
+            BBPSSWMsgType.PURIFICATION_RES, self.remote_protocol_name, meas_res=self.meas_res
+        )
         self.owner.send_message(dst, message)
 
     def received_message(self, src: str, msg: BBPSSWMessage) -> None:
@@ -108,17 +112,26 @@ class BBPSSWCircuit(PurificationProtocol):
             Will call `update_resource_manager` method.
         """
 
-        log.logger.info(self.owner.name + " received result message, succeeded: {}".format(self.meas_res == msg.meas_res))
+        log.logger.info(
+            self.owner.name
+            + " received result message, succeeded: {}".format(self.meas_res == msg.meas_res)
+        )
         assert src == self.remote_node_name
 
         self.update_resource_manager(self.meas_memo, "RAW")
         if self.meas_res == msg.meas_res:
             self.kept_memo.fidelity = self.improved_fidelity(self.kept_memo.fidelity)
-            metrics.record(EventTypes.EP_SUCCESS, self.owner.name, 
-                           remote_node=self.remote_node_name, fidelity=self.kept_memo.fidelity)
+            metrics.record(
+                EventTypes.EP_SUCCESS,
+                self.owner.name,
+                remote_node=self.remote_node_name,
+                fidelity=self.kept_memo.fidelity,
+            )
             self.update_resource_manager(self.kept_memo, state="PURIFIED")
         else:
-            metrics.record(EventTypes.EP_FAILURE, self.owner.name, remote_node=self.remote_node_name)
+            metrics.record(
+                EventTypes.EP_FAILURE, self.owner.name, remote_node=self.remote_node_name
+            )
             self.update_resource_manager(self.kept_memo, state="RAW")
 
     @staticmethod
@@ -132,4 +145,4 @@ class BBPSSWCircuit(PurificationProtocol):
             f (float): fidelity of entanglement.
         """
 
-        return (f ** 2 + ((1 - f) / 3) ** 2) / (f ** 2 + 2 * f * (1 - f) / 3 + 5 * ((1 - f) / 3) ** 2)
+        return (f**2 + ((1 - f) / 3) ** 2) / (f**2 + 2 * f * (1 - f) / 3 + 5 * ((1 - f) / 3) ** 2)

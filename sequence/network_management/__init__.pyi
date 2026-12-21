@@ -1,7 +1,7 @@
 from .forwarding import (
     ForwardingMessage as ForwardingMessage,
     ForwardingMessageType as ForwardingMessageType,
-    ForwardingProtocol as ForwardingProtocol
+    ForwardingProtocol as ForwardingProtocol,
 )
 from .memory_timecard import MemoryTimeCard as MemoryTimeCard
 from .network_manager import (
@@ -14,11 +14,11 @@ from .reservation import Reservation as Reservation
 from .routing import (
     DistributedRoutingProtocol as DistributedRoutingProtocol,
     RoutingProtocol as RoutingProtocol,
-    StaticRoutingProtocol as StaticRoutingProtocol
+    StaticRoutingProtocol as StaticRoutingProtocol,
 )
 from .rsvp import (
     QCap as QCap,
     RSVPMessage as RSVPMessage,
     RSVPMsgType as RSVPMsgType,
-    RSVPProtocol as RSVPProtocol
+    RSVPProtocol as RSVPProtocol,
 )

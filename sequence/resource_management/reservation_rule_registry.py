@@ -45,9 +45,13 @@ EP_PRIORITY_OFFSET: Final[int] = 10
 ES_PRIORITY_OFFSET: Final[int] = 20
 
 RESERVATION_RULE_NAMES: Final[tuple[str, ...]] = (
-    EG_AWAIT, EG_REQUEST,
-    EP_AWAIT, EP_REQUEST,
-    ES_A, ES_B, ES_B_END
+    EG_AWAIT,
+    EG_REQUEST,
+    EP_AWAIT,
+    EP_REQUEST,
+    ES_A,
+    ES_B,
+    ES_B_END,
 )
 
 
@@ -71,6 +75,7 @@ class ReservationRuleContext:
     index: int
     priority: int = 10
 
+
 # Type aliases for reservation rule predicates and builders.
 ReservationRulePredicate = Callable[[ReservationRuleContext], bool]
 ReservationRuleBuilder = Callable[[ReservationRuleContext], Rule]
@@ -79,7 +84,7 @@ ReservationRuleBuilder = Callable[[ReservationRuleContext], Rule]
 @dataclass(frozen=True)
 class ReservationRuleSpec:
     """Static specification for one built-in reservation rule slot.
-    
+
     Attributes:
         name (str): The name of the reservation rule.
         predicate (ReservationRulePredicate): A function accepting a ReservationRuleContext and returning
@@ -124,38 +129,62 @@ def _applies_es_middle(context: ReservationRuleContext) -> bool:
 
 def _build_eg_await_rule(context: ReservationRuleContext) -> Rule:
     """Build the rule for awaiting entanglement generation with the previous node in the path."""
-    condition_args = {"memory_indices": context.memory_indices[:context.reservation.memory_size]}
+    condition_args = {"memory_indices": context.memory_indices[: context.reservation.memory_size]}
     action_args = {
         "mid": context.owner.map_to_middle_node[context.path[context.index - 1]],
-        "path": context.path, "index": context.index,
+        "path": context.path,
+        "index": context.index,
     }
-    return Rule(context.priority + EG_PRIORITY_OFFSET, eg_rule_action_await, eg_rule_condition, action_args, condition_args)
+    return Rule(
+        context.priority + EG_PRIORITY_OFFSET,
+        eg_rule_action_await,
+        eg_rule_condition,
+        action_args,
+        condition_args,
+    )
 
 
 def _build_eg_request_rule(context: ReservationRuleContext) -> Rule:
     """Build the rule for requesting entanglement generation with the next node in the path."""
     if context.index == 0:
-        condition_args = {"memory_indices": context.memory_indices[:context.reservation.memory_size]}
+        condition_args = {
+            "memory_indices": context.memory_indices[: context.reservation.memory_size]
+        }
     else:
-        condition_args = {"memory_indices": context.memory_indices[context.reservation.memory_size:]}
+        condition_args = {
+            "memory_indices": context.memory_indices[context.reservation.memory_size :]
+        }
 
     action_args = {
         "mid": context.owner.map_to_middle_node[context.path[context.index + 1]],
-        "path": context.path, "index": context.index,
+        "path": context.path,
+        "index": context.index,
         "name": context.owner.name,
         "reservation": context.reservation,
     }
-    return Rule(context.priority + EG_PRIORITY_OFFSET, eg_rule_action_request, eg_rule_condition, action_args, condition_args)
+    return Rule(
+        context.priority + EG_PRIORITY_OFFSET,
+        eg_rule_action_request,
+        eg_rule_condition,
+        action_args,
+        condition_args,
+    )
 
 
 def _build_ep_request_rule(context: ReservationRuleContext) -> Rule:
     """Build the rule for requesting entanglement purification using the reservation's purification mode."""
     condition_args = {
-        "memory_indices": context.memory_indices[:context.reservation.memory_size],
+        "memory_indices": context.memory_indices[: context.reservation.memory_size],
         "reservation": context.reservation,
         "purification_mode": context.reservation.purification_mode,
     }
-    return Rule(context.priority + EP_PRIORITY_OFFSET, ep_rule_action_request, ep_rule_condition_request, {}, condition_args)
+    return Rule(
+        context.priority + EP_PRIORITY_OFFSET,
+        ep_rule_action_request,
+        ep_rule_condition_request,
+        {},
+        condition_args,
+    )
 
 
 def _build_ep_await_rule(context: ReservationRuleContext) -> Rule:
@@ -168,12 +197,18 @@ def _build_ep_await_rule(context: ReservationRuleContext) -> Rule:
         }
     else:
         condition_args = {
-            "memory_indices": context.memory_indices[context.reservation.memory_size:],
+            "memory_indices": context.memory_indices[context.reservation.memory_size :],
             "fidelity": context.reservation.fidelity,
             "purification_mode": context.reservation.purification_mode,
         }
 
-    return Rule(context.priority + EP_PRIORITY_OFFSET, ep_rule_action_await, ep_rule_condition_await, {}, condition_args)
+    return Rule(
+        context.priority + EP_PRIORITY_OFFSET,
+        ep_rule_action_await,
+        ep_rule_condition_await,
+        {},
+        condition_args,
+    )
 
 
 def _get_swapping_neighbors(owner_name: str, path: list[str]) -> tuple[str, str]:
@@ -201,14 +236,21 @@ def _build_es_a_rule(context: ReservationRuleContext) -> Rule:
     left, right = _get_swapping_neighbors(context.owner.name, context.path)
     condition_args = {
         "memory_indices": context.memory_indices,
-        "left": left, "right": right,
+        "left": left,
+        "right": right,
         "fidelity": context.reservation.fidelity,
     }
     action_args = {
         "swapping_success_prob": context.owner.swapping_success_prob,
         "swapping_degradation": context.owner.swapping_degradation,
     }
-    return Rule(context.priority + ES_PRIORITY_OFFSET, es_rule_action_A, es_rule_condition_A, action_args, condition_args)
+    return Rule(
+        context.priority + ES_PRIORITY_OFFSET,
+        es_rule_action_A,
+        es_rule_condition_A,
+        action_args,
+        condition_args,
+    )
 
 
 def _build_es_b_rule(context: ReservationRuleContext) -> Rule:
@@ -216,10 +258,17 @@ def _build_es_b_rule(context: ReservationRuleContext) -> Rule:
     left, right = _get_swapping_neighbors(context.owner.name, context.path)
     condition_args = {
         "memory_indices": context.memory_indices,
-        "left": left, "right": right,
+        "left": left,
+        "right": right,
         "fidelity": context.reservation.fidelity,
     }
-    return Rule(context.priority + ES_PRIORITY_OFFSET, es_rule_action_B, es_rule_condition_B, {}, condition_args)
+    return Rule(
+        context.priority + ES_PRIORITY_OFFSET,
+        es_rule_action_B,
+        es_rule_condition_B,
+        {},
+        condition_args,
+    )
 
 
 def _build_es_b_end_rule(context: ReservationRuleContext) -> Rule:
@@ -234,7 +283,13 @@ def _build_es_b_end_rule(context: ReservationRuleContext) -> Rule:
         "target_remote": target_remote,
         "fidelity": context.reservation.fidelity,
     }
-    return Rule(context.priority + ES_PRIORITY_OFFSET, es_rule_action_B, es_rule_condition_B_end, {}, condition_args)
+    return Rule(
+        context.priority + ES_PRIORITY_OFFSET,
+        es_rule_action_B,
+        es_rule_condition_B_end,
+        {},
+        condition_args,
+    )
 
 
 DEFAULT_RESERVATION_RULE_SPECS: Final[tuple[ReservationRuleSpec, ...]] = (
@@ -250,7 +305,7 @@ DEFAULT_RESERVATION_RULE_SPECS: Final[tuple[ReservationRuleSpec, ...]] = (
 
 class ReservationRuleRegistry:
     """Registry for replacing or disabling existing reservation rule builders.
-    
+
     Attributes:
         _builders (dict[str, ReservationRuleBuilder]): Mapping from reservation rule names to their builders.
     """
@@ -327,8 +382,15 @@ class ReservationRuleGenerator:
     def __init__(self) -> None:
         self.registry = ReservationRuleRegistry()
 
-    def create_rules(self, owner: "QuantumRouter", path: list[str], reservation: "Reservation", 
-                     memory_indices: list[int], index: int, priority: int = 10) -> list[Rule]:
+    def create_rules(
+        self,
+        owner: "QuantumRouter",
+        path: list[str],
+        reservation: "Reservation",
+        memory_indices: list[int],
+        index: int,
+        priority: int = 10,
+    ) -> list[Rule]:
         """Create reservation rules in SeQUeNCe's static rule-slot order.
 
         Args:

@@ -62,7 +62,10 @@ class Interferometer(Entity):
         """
 
         assert photon.encoding_type["name"] == "time_bin", (
-            "Invalid photon encoding {} received by interferometer".format(photon.encoding_type["name"]))
+            "Invalid photon encoding {} received by interferometer".format(
+                photon.encoding_type["name"]
+            )
+        )
         if photon.use_qm:
             raise NotImplementedError("Interferometer usage not configured for quantum manager.")
 
@@ -85,7 +88,7 @@ class Interferometer(Entity):
         if self.get_generator().random() < self.phase_error:
             quantum_state.state = list(multiply([1, -1], quantum_state))
 
-        if quantum_state.state == (complex(sqrt(1/2)), complex(sqrt(1/2))):  # Early + Late
+        if quantum_state.state == (complex(sqrt(1 / 2)), complex(sqrt(1 / 2))):  # Early + Late
             if random_num <= 0.25:
                 time = 0
             elif random_num <= 0.5:
@@ -94,7 +97,7 @@ class Interferometer(Entity):
                 time = self.path_difference
             else:
                 return
-        if quantum_state.state == (complex(sqrt(1/2)), complex(-sqrt(1/2))):  # Early - Late
+        if quantum_state.state == (complex(sqrt(1 / 2)), complex(-sqrt(1 / 2))):  # Early - Late
             if random_num <= 0.25:
                 time = 0
             elif random_num <= 0.5:

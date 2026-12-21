@@ -9,22 +9,29 @@ class SimpleManager:
         self.ent_counter = 0
 
     def update(self, protocol, memory, state):
-        if state == 'RAW':
+        if state == "RAW":
             self.raw_counter += 1
             memory.reset()
         else:
             self.ent_counter += 1
 
     def create_protocol(self, middle: str, other: str):
-        self.owner.protocols = [sq.EntanglementGenerationA.create(self.owner, f'{self.owner.name}.eg', middle, other,
-                                                               self.owner.components[self.memo_name])]
+        self.owner.protocols = [
+            sq.EntanglementGenerationA.create(
+                self.owner,
+                f"{self.owner.name}.eg",
+                middle,
+                other,
+                self.owner.components[self.memo_name],
+            )
+        ]
 
 
 class EntangleGenNode(sq.Node):
     def __init__(self, name: str, tl: sq.Timeline):
         super().__init__(name, tl)
 
-        memo_name = '%s.memo' % name
+        memo_name = "%s.memo" % name
         memory = sq.Memory(memo_name, tl, 0.9, 2000, 1, -1, 500)
         memory.add_receiver(self)
         self.add_component(memory)
@@ -35,11 +42,11 @@ class EntangleGenNode(sq.Node):
         memory = self.get_components_by_type("Memory")[0]
         memory.reset()
 
-    def receive_message(self, src: str, msg: 'sq.Message') -> None:
+    def receive_message(self, src: str, msg: "sq.Message") -> None:
         self.protocols[0].received_message(src, msg)
 
     def get(self, photon, **kwargs):
-        self.send_qubit(kwargs['dst'], photon)
+        self.send_qubit(kwargs["dst"], photon)
 
 
 def pair_protocol(node1: sq.Node, node2: sq.Node):
@@ -51,21 +58,21 @@ def pair_protocol(node1: sq.Node, node2: sq.Node):
     p2.set_others(p1.name, node1.name, [node1_memo_name])
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     tl = sq.Timeline()
 
-    node1 = EntangleGenNode('node1', tl)
-    node2 = EntangleGenNode('node2', tl)
-    bsm_node = sq.BSMNode('bsm_node', tl, ['node1', 'node2'])
+    node1 = EntangleGenNode("node1", tl)
+    node2 = EntangleGenNode("node2", tl)
+    bsm_node = sq.BSMNode("bsm_node", tl, ["node1", "node2"])
     node1.set_seed(0)
     node2.set_seed(1)
     bsm_node.set_seed(2)
 
     bsm = bsm_node.get_components_by_type("SingleAtomBSM")[0]
-    bsm.update_detectors_params('efficiency', 1)
+    bsm.update_detectors_params("efficiency", 1)
 
-    qc1 = sq.QuantumChannel('qc1', tl, attenuation=0, distance=1000)
-    qc2 = sq.QuantumChannel('qc2', tl, attenuation=0, distance=1000)
+    qc1 = sq.QuantumChannel("qc1", tl, attenuation=0, distance=1000)
+    qc2 = sq.QuantumChannel("qc2", tl, attenuation=0, distance=1000)
     qc1.set_ends(node1, bsm_node.name)
     qc2.set_ends(node2, bsm_node.name)
 
@@ -74,14 +81,14 @@ if __name__ == '__main__':
     for i in range(3):
         for j in range(3):
             if i != j:
-                cc = sq.ClassicalChannel(f'cc_{nodes[i].name}_{nodes[j].name}', tl, 1000, 1e8)
+                cc = sq.ClassicalChannel(f"cc_{nodes[i].name}_{nodes[j].name}", tl, 1000, 1e8)
                 cc.set_ends(nodes[i], nodes[j].name)
 
     tl.init()
     for i in range(1000):
         tl.time = tl.now() + 1e11
-        node1.resource_manager.create_protocol('bsm_node', 'node2')
-        node2.resource_manager.create_protocol('bsm_node', 'node1')
+        node1.resource_manager.create_protocol("bsm_node", "node2")
+        node2.resource_manager.create_protocol("bsm_node", "node1")
         pair_protocol(node1, node2)
 
         memory1 = node1.get_components_by_type("Memory")[0]
@@ -94,4 +101,4 @@ if __name__ == '__main__':
         tl.run()
 
     print("node1 entangled memories : available memories")
-    print(node1.resource_manager.ent_counter, ':', node1.resource_manager.raw_counter)
+    print(node1.resource_manager.ent_counter, ":", node1.resource_manager.raw_counter)

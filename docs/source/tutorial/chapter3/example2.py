@@ -10,7 +10,7 @@ class SimpleManager:
         self.ent_counter = 0
 
     def update(self, protocol, memory, state):
-        if state == 'RAW':
+        if state == "RAW":
             self.raw_counter += 1
             memory.reset()
         else:
@@ -19,37 +19,41 @@ class SimpleManager:
     def create_protocol(self):
         kept_memo = self.owner.components[self.kept_memo_name]
         meas_memo = self.owner.components[self.meas_memo_name]
-        self.owner.protocols = [sq.PurificationProtocol.create(self.owner, 'purification_protocol', kept_memo, meas_memo)]
+        self.owner.protocols = [
+            sq.PurificationProtocol.create(
+                self.owner, "purification_protocol", kept_memo, meas_memo
+            )
+        ]
 
 
 class PurifyNode(sq.Node):
     def __init__(self, name: str, tl: sq.Timeline):
         super().__init__(name, tl)
-        kept_memo_name = '%s.kept_memo' % name
-        meas_memo_name = '%s.meas_memo' % name
-        kept_memo = sq.Memory(f'{name}.kept_memo', tl, 0.9, 2000, 1, -1, 500)
-        meas_memo = sq.Memory(f'{name}.meas_memo', tl, 0.9, 2000, 1, -1, 500)
+        kept_memo_name = "%s.kept_memo" % name
+        meas_memo_name = "%s.meas_memo" % name
+        kept_memo = sq.Memory(f"{name}.kept_memo", tl, 0.9, 2000, 1, -1, 500)
+        meas_memo = sq.Memory(f"{name}.meas_memo", tl, 0.9, 2000, 1, -1, 500)
         self.add_component(kept_memo)
         self.add_component(meas_memo)
 
         self.resource_manager = SimpleManager(self, kept_memo_name, meas_memo_name)
 
-    def receive_message(self, src: str, msg: 'sq.Message') -> None:
+    def receive_message(self, src: str, msg: "sq.Message") -> None:
         self.protocols[0].received_message(src, msg)
 
 
 def entangle_memory(tl: sq.Timeline, memo1: sq.Memory, memo2: sq.Memory, fidelity: float):
-    SQRT_HALF = 0.5 ** 0.5
+    SQRT_HALF = 0.5**0.5
     phi_plus = [SQRT_HALF, 0, 0, SQRT_HALF]
 
     memo1.reset()
     memo2.reset()
     tl.quantum_manager.set([memo1.qstate_key, memo2.qstate_key], phi_plus)
 
-    memo1.entangled_memory['node_id'] = memo2.owner.name
-    memo1.entangled_memory['memo_id'] = memo2.name
-    memo2.entangled_memory['node_id'] = memo1.owner.name
-    memo2.entangled_memory['memo_id'] = memo1.name
+    memo1.entangled_memory["node_id"] = memo2.owner.name
+    memo1.entangled_memory["memo_id"] = memo2.name
+    memo2.entangled_memory["node_id"] = memo1.owner.name
+    memo2.entangled_memory["memo_id"] = memo1.name
 
     memo1.fidelity = memo2.fidelity = fidelity
 
@@ -65,16 +69,16 @@ def pair_protocol(node1: sq.Node, node2: sq.Node):
     p2.set_others(p1.name, node1.name, [kept_memo_1_name, meas_memo_1_name])
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     tl = sq.Timeline()
 
-    node1 = PurifyNode('node1', tl)
-    node2 = PurifyNode('node2', tl)
+    node1 = PurifyNode("node1", tl)
+    node2 = PurifyNode("node2", tl)
     node1.set_seed(0)
     node2.set_seed(1)
 
-    cc0 = sq.ClassicalChannel('cc0', tl, 1000, 1e9)
-    cc1 = sq.ClassicalChannel('cc1', tl, 1000, 1e9)
+    cc0 = sq.ClassicalChannel("cc0", tl, 1000, 1e9)
+    cc1 = sq.ClassicalChannel("cc1", tl, 1000, 1e9)
     cc0.set_ends(node1, node2.name)
     cc1.set_ends(node2, node1.name)
 
@@ -85,7 +89,9 @@ if __name__ == '__main__':
 
     tl.init()
     for i in range(10):
-        entangle_memory(tl, kept_memo_1, kept_memo_2, 0.9)  # this version of purification always success, need to fix
+        entangle_memory(
+            tl, kept_memo_1, kept_memo_2, 0.9
+        )  # this version of purification always success, need to fix
         entangle_memory(tl, meas_memo_1, meas_memo_2, 0.9)
 
         node1.resource_manager.create_protocol()

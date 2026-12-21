@@ -7,7 +7,9 @@ from sequence.topology.router_net_topo import RouterNetTopo
 from sequence.constants import SPEED_OF_LIGHT, MICROSECOND
 
 
-def classical_delay(distance: float, hop_count: int, classical_delay_node: float, classical_delay_hop: float) -> int:
+def classical_delay(
+    distance: float, hop_count: int, classical_delay_node: float, classical_delay_hop: float
+) -> int:
     """Model the classical delay as a function of distance and hop count
 
     Args:
@@ -15,14 +17,19 @@ def classical_delay(distance: float, hop_count: int, classical_delay_node: float
         hop_count (int): the number of hops/nodes between source and destination
         classical_delay_node (float): delay at the destination node in microseconds
         classical_delay_hop (float): delay for each intermediate hop in microseconds
-    
+
     Returns:
         int: the delay in picoseconds
     """
-    return int(distance / SPEED_OF_LIGHT + (hop_count * classical_delay_hop + classical_delay_node) * MICROSECOND)
+    return int(
+        distance / SPEED_OF_LIGHT
+        + (hop_count * classical_delay_hop + classical_delay_node) * MICROSECOND
+    )
 
 
-def update_cchannel_delay(topo: RouterNetTopo, classical_delay_node: float, classical_delay_hop: float) -> None:
+def update_cchannel_delay(
+    topo: RouterNetTopo, classical_delay_node: float, classical_delay_hop: float
+) -> None:
     """Update the delay of classical channels based on the network topology and classical delay model.
 
     Args:
@@ -36,7 +43,7 @@ def update_cchannel_delay(topo: RouterNetTopo, classical_delay_node: float, clas
         graph.add_node(node)
 
     all_paths = {}  # (src, dst) -> (length: float, hop: int, path: tuple)
-    costs = {}      # the cost of each edge in the graph, used for Dijkstra's algorithm
+    costs = {}  # the cost of each edge in the graph, used for Dijkstra's algorithm
     # process the classical channels within a link: node -- BSM -- node
     for qc in topo.qchannels:
         router = qc.sender.name
@@ -65,16 +72,16 @@ def update_cchannel_delay(topo: RouterNetTopo, classical_delay_node: float, clas
                 hop_count = len(path) - 2
                 all_paths[(src, dst)] = (length, hop_count, tuple(path))
             except exception.NetworkXNoPath:
-                all_paths[(src, dst)] = (float('inf'), 0, ())
+                all_paths[(src, dst)] = (float("inf"), 0, ())
 
     # update the classical channel delay
     for cc in topo.cchannels:
         src = cc.sender.name
         dst = cc.receiver
         length, hop_count, path = all_paths[(src, dst)]
-        if length == float('inf'):
+        if length == float("inf"):
             cc.delay = topo.get_timeline().stop_time + 1
-            cc.distance = float('inf')
+            cc.distance = float("inf")
         else:
             cc.delay = classical_delay(length, hop_count, classical_delay_node, classical_delay_hop)
             cc.distance = length

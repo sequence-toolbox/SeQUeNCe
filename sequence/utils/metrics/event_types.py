@@ -182,6 +182,7 @@ class MemoryExpiredData:
     memory_index: int
     identity: int | None = None
 
+
 class EventTypes:
     """Namespace for built-in simulation event types."""
 

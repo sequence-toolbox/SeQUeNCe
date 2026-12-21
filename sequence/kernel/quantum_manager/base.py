@@ -36,6 +36,7 @@ class QuantumManager(ABC):
         states (dict[int, State]): mapping of state keys to quantum state objects.
         _least_available (int): tracking the total number of quantum states in the quantum network
     """
+
     _registry: dict = {}
     _global_formalism_lock = Lock()
     _global_formalism: str = KET_VECTOR_FORMALISM
@@ -86,8 +87,7 @@ class QuantumManager(ABC):
 
     @classmethod
     def create(cls, *args, **kwargs) -> QuantumManager:
-        """Create a new instance of the quantum manager.
-        """
+        """Create a new instance of the quantum manager."""
         active_formalism = cls.get_active_formalism()
         if active_formalism not in cls._registry:
             raise ValueError(f"Quantum manager '{active_formalism}' is not registered.")
@@ -129,7 +129,7 @@ class QuantumManager(ABC):
 
     @abstractmethod
     def discard(self, key: int, meas_samp: float | None = None) -> None:
-        """Discard a key from any joint quantum state while updating the remaining subsystem according to the 
+        """Discard a key from any joint quantum state while updating the remaining subsystem according to the
         quantum formalism. Discarding a subsystem of the quantum state.
 
         `set` only rebinds the keys it is given. When a key that belongs to a multi-qubit
@@ -146,7 +146,7 @@ class QuantumManager(ABC):
 
     def remove(self, key: int) -> None:
         """Method to remove state stored at key.
-        
+
         Args:
             key (int): The key of the state to remove.
         """

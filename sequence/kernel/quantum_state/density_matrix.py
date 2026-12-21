@@ -16,7 +16,9 @@ class DensityState(State):
             Default is 1 for qubit. dim = truncation + 1
     """
 
-    def __init__(self, state: OneDimensionInput | TwoDimensionInput, keys: list[int], truncation: int = 1):
+    def __init__(
+        self, state: OneDimensionInput | TwoDimensionInput, keys: list[int], truncation: int = 1
+    ):
         """Constructor for density state class.
 
         Args:
@@ -46,11 +48,13 @@ class DensityState(State):
         assert dim ** int(round(num_subsystems)) == len(state), (
             "Length of amplitudes should be d ** n, "
             "where d is subsystem Hilbert space dimension and n is the number of subsystems. "
-            f"Actual amplitude length: {len(state)}, dim: {dim}, num subsystems: {num_subsystems}")
+            f"Actual amplitude length: {len(state)}, dim: {dim}, num subsystems: {num_subsystems}"
+        )
         num_subsystems = int(round(num_subsystems))
         assert num_subsystems == len(keys), (
             "Length of amplitudes should be d ** n, "
             "where d is subsystem Hilbert space dimension and n is the number of subsystems. "
-            f"Amplitude length: {len(state)}, expected subsystems: {num_subsystems}, num keys: {len(keys)}")
+            f"Amplitude length: {len(state)}, expected subsystems: {num_subsystems}, num keys: {len(keys)}"
+        )
         self.state = state
         self.keys = keys

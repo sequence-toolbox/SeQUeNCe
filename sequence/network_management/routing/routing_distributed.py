@@ -3,6 +3,7 @@
 This module defines the DistributedRoutingProtocol, which is an OSPF-like routing protocol for quantum networks.
 Also included are the message types, packets, FSM, LSDB used by the routing protocol
 """
+
 from __future__ import annotations
 from collections import defaultdict
 from dataclasses import dataclass, field
@@ -25,9 +26,9 @@ class DistRoutingMsgType(Enum):
     """Enum class for message types used in distributed routing protocol."""
 
     HELLO = auto()  # HELLO message
-    DBD = auto()    # DATA BASE DESCRIPTION
-    LSR = auto()    # LINK STATE REQUEST
-    LSU = auto()    # LINK STATE UPDATE
+    DBD = auto()  # DATA BASE DESCRIPTION
+    LSR = auto()  # LINK STATE REQUEST
+    LSU = auto()  # LINK STATE UPDATE
     LSAck = auto()  # LINK STATE ACKNOWLEDGEMENT
 
 
@@ -178,7 +179,15 @@ class NeighborFSM:
                                             to be canceled when receiving expected DBD from the slave or when neighbor goes down
     """
 
-    STATES = ["Down", "Init", "TwoWay", "ExStart", "Exchange", "Loading", "Full"]  # there are 7 states in total
+    STATES = [
+        "Down",
+        "Init",
+        "TwoWay",
+        "ExStart",
+        "Exchange",
+        "Loading",
+        "Full",
+    ]  # there are 7 states in total
     state: str = "Down"
     last_hello_received: int = -1
     pending_requested: set[str] = field(default_factory=set)
@@ -244,15 +253,19 @@ class LinkStateDB:
             return True
         else:
             # install if newer
-            if lsa.header.seq_number > existing_lsa.header.seq_number:    # larger seq number -> newer LSA
+            if (
+                lsa.header.seq_number > existing_lsa.header.seq_number
+            ):  # larger seq number -> newer LSA
                 self.lsas[adv] = lsa
                 return True
-            elif lsa.header.seq_number == existing_lsa.header.seq_number: # equal seq number -> compare age
+            elif (
+                lsa.header.seq_number == existing_lsa.header.seq_number
+            ):  # equal seq number -> compare age
                 existing_age = now - existing_lsa.header.originated_time
                 if lsa_age < existing_age:  # smaller age -> newer LSA
                     self.lsas[adv] = lsa
                     return True
-                else:                       # lsa_age >= existing_age
+                else:  # lsa_age >= existing_age
                     return False
             else:  # lsa.header.seq_number < existing_lsa.header.seq_number:
                 return False
@@ -263,8 +276,11 @@ class LinkStateDB:
         Returns:
             list[str]: list of advertising routers whose LSAs are purged.
         """
-        to_purge = [adv for adv, lsa in self.lsas.items() 
-                    if now - lsa.header.originated_time >= DistributedRoutingProtocol.MAX_AGE]
+        to_purge = [
+            adv
+            for adv, lsa in self.lsas.items()
+            if now - lsa.header.originated_time >= DistributedRoutingProtocol.MAX_AGE
+        ]
         for adv in to_purge:
             del self.lsas[adv]
         return to_purge
@@ -287,9 +303,9 @@ class DistributedRoutingProtocol(RoutingProtocol):
     """
 
     HELLO_INTERVAL: int = 1 * SECOND  # interval between HELLOs
-    DEAD_INTERVAL: int = 4 * SECOND   # time to declare neighbor dead
-    DBD_TIMEOUT: int = SECOND // 2    # time to wait before retransmitting DBD
-    MAX_AGE: int = 1000 * SECOND      # maximum age of LSA
+    DEAD_INTERVAL: int = 4 * SECOND  # time to declare neighbor dead
+    DBD_TIMEOUT: int = SECOND // 2  # time to wait before retransmitting DBD
+    MAX_AGE: int = 1000 * SECOND  # maximum age of LSA
 
     def __init__(self, owner: QuantumRouter, name: str):
         super().__init__(owner, name, protocol_type=ROUTING_DISTRIBUTED)
@@ -304,9 +320,9 @@ class DistributedRoutingProtocol(RoutingProtocol):
 
     def init(self):
         """Initialize:
-            1) the FSM for each neighbor
-            2) the first hello event
-            3) the first LSA refresh event (enabled by default)
+        1) the FSM for each neighbor
+        2) the first hello event
+        3) the first LSA refresh event (enabled by default)
         """
         # init the FSM for each neighbor
         for neighbor_name in self.link_cost.keys():
@@ -355,7 +371,9 @@ class DistributedRoutingProtocol(RoutingProtocol):
             case DistRoutingMsgType.LSAck:
                 self.handle_lsack(src, msg.payload)
             case _:
-                log.logger.error(f"{self.owner.name}: Unknown message type {msg_type} received from {src}")
+                log.logger.error(
+                    f"{self.owner.name}: Unknown message type {msg_type} received from {src}"
+                )
 
     def send_hello(self, delay: int):
         """Send HELLO message to all neighbors now,
@@ -367,7 +385,9 @@ class DistributedRoutingProtocol(RoutingProtocol):
         for neighbor in self.link_cost.keys():  # send hello to all neighbors
             seen_neighbors = {n for n, fsm in self.fsm.items() if fsm.state != "Down"}
             hello_payload = HelloPayload(sender=self.owner.name, seen_neighbors=seen_neighbors)
-            hello_msg = DistRoutingMessage(DistRoutingMsgType.HELLO, ROUTING_DISTRIBUTED, hello_payload)
+            hello_msg = DistRoutingMessage(
+                DistRoutingMsgType.HELLO, ROUTING_DISTRIBUTED, hello_payload
+            )
             self.owner.send_message(neighbor, hello_msg)
 
         process = Process(self, "send_hello", [self.HELLO_INTERVAL])
@@ -458,7 +478,9 @@ class DistributedRoutingProtocol(RoutingProtocol):
         fsm = self.ensure_fsm(neighbor)
         if fsm.state == new_state:  # no change in state
             return
-        log.logger.info(f"{self.owner.name}: Neighbor {neighbor} state change: {fsm.state} -> {new_state}")
+        log.logger.info(
+            f"{self.owner.name}: Neighbor {neighbor} state change: {fsm.state} -> {new_state}"
+        )
         match new_state:
             case "TwoWay":  # adjacency established
                 fsm.state = new_state
@@ -554,7 +576,9 @@ class DistributedRoutingProtocol(RoutingProtocol):
         for neighbor, cost in sorted(self.adj_cost.items()):
             links.append(Link(neighbor=neighbor, cost=cost))
         now = self.owner.timeline.now()
-        header = LSAHeader(advertising_router=self.owner.name, seq_number=self.seq_number, originated_time=now)
+        header = LSAHeader(
+            advertising_router=self.owner.name, seq_number=self.seq_number, originated_time=now
+        )
         lsa = LSA(header=header, links=links)
         self.seq_number += 1
         self.last_originated_time = now
@@ -568,7 +592,11 @@ class DistributedRoutingProtocol(RoutingProtocol):
     def originate_withdrawal(self) -> LSA:
         """Originate a withdrawal LSA (MAX_AGE) for this router."""
         now = self.owner.timeline.now()
-        header = LSAHeader(advertising_router=self.owner.name, seq_number=self.seq_number, originated_time=now - self.MAX_AGE)
+        header = LSAHeader(
+            advertising_router=self.owner.name,
+            seq_number=self.seq_number,
+            originated_time=now - self.MAX_AGE,
+        )
         lsa = LSA(header=header, links=[])
         self.seq_number += 1
         return lsa
@@ -620,7 +648,9 @@ class DistributedRoutingProtocol(RoutingProtocol):
                 continue
             candidates = set()
             cur_nodes = [dst]
-            while cur_nodes and len(candidates) == 0:  # backtrack until reaching neighbors, need at least one candidate
+            while (
+                cur_nodes and len(candidates) == 0
+            ):  # backtrack until reaching neighbors, need at least one candidate
                 next_cur_nodes = []
                 for cur in cur_nodes:
                     for p in prev[cur]:
@@ -661,7 +691,9 @@ class DistributedRoutingProtocol(RoutingProtocol):
             lsa (LSA): LSA to be flooded.
             exclude_neighbor (str | None): neighbor to exclude from flooding.
         """
-        log.logger.debug(f"{self.owner.name}: Flooding {lsa} to neighbors {list(self.adj_cost.keys())}, excluding {exclude_neighbor}")
+        log.logger.debug(
+            f"{self.owner.name}: Flooding {lsa} to neighbors {list(self.adj_cost.keys())}, excluding {exclude_neighbor}"
+        )
         for neighbor in self.adj_cost.keys():
             if neighbor == exclude_neighbor:
                 continue
@@ -679,10 +711,14 @@ class DistributedRoutingProtocol(RoutingProtocol):
         """
         fsm = self.ensure_fsm(src)
         if fsm.state in {"Down", "Init", "TwoWay"}:
-            log.logger.warning(f"{self.owner.name}: Received DBD from {src} in {fsm.state} state, ignoring.")
+            log.logger.warning(
+                f"{self.owner.name}: Received DBD from {src} in {fsm.state} state, ignoring."
+            )
             return
         if fsm.state in {"Loading", "Full"}:  # restart ExStart to re-sync DBs
-            log.logger.warning(f"{self.owner.name}: Received DBD from {src} in {fsm.state} state, restarting ExStart.")
+            log.logger.warning(
+                f"{self.owner.name}: Received DBD from {src} in {fsm.state} state, restarting ExStart."
+            )
             self.start_exstart(src)
         if fsm.state == "ExStart":
             if not fsm.master:
@@ -698,13 +734,19 @@ class DistributedRoutingProtocol(RoutingProtocol):
         for lsa_header in payload.summaries:
             existing_lsa = self.lsdb.get(lsa_header.advertising_router)
             if existing_lsa is None:
-                requested.append(lsa_header.advertising_router)  # missing LSA: neighbor has LSA, but we don't have
+                requested.append(
+                    lsa_header.advertising_router
+                )  # missing LSA: neighbor has LSA, but we don't have
             else:
-                if lsa_header.seq_number > existing_lsa.header.seq_number:  # larger seq number: neighbor has newer LSA
+                if (
+                    lsa_header.seq_number > existing_lsa.header.seq_number
+                ):  # larger seq number: neighbor has newer LSA
                     requested.append(lsa_header.advertising_router)
-                elif lsa_header.seq_number == existing_lsa.header.seq_number: # equal seq number
-                    if self.get_age(lsa_header) < self.get_age(existing_lsa): # smaller age: neighbor has newer LSA
-                        requested.append(lsa_header.advertising_router)   
+                elif lsa_header.seq_number == existing_lsa.header.seq_number:  # equal seq number
+                    if self.get_age(lsa_header) < self.get_age(
+                        existing_lsa
+                    ):  # smaller age: neighbor has newer LSA
+                        requested.append(lsa_header.advertising_router)
         if requested:
             # ask for the requested LSAs
             fsm.pending_requested = set(requested)
@@ -728,7 +770,9 @@ class DistributedRoutingProtocol(RoutingProtocol):
         """
         fsm = self.ensure_fsm(src)
         if fsm.state not in {"Exchange", "Loading", "Full"}:
-            log.logger.warning(f"{self.owner.name}: Received LSR from {src} in state {fsm.state}, ignoring.")
+            log.logger.warning(
+                f"{self.owner.name}: Received LSR from {src} in state {fsm.state}, ignoring."
+            )
             return
         lsas_to_send = []
         for adv in payload.requested:
@@ -749,7 +793,9 @@ class DistributedRoutingProtocol(RoutingProtocol):
         """
         fsm_src = self.ensure_fsm(src)
         if fsm_src.state not in {"Exchange", "Loading", "Full"}:
-            log.logger.warning(f"{self.owner.name}: Received LSU from {src} in state {fsm_src.state}, ignoring.")
+            log.logger.warning(
+                f"{self.owner.name}: Received LSU from {src} in state {fsm_src.state}, ignoring."
+            )
             return
         acks = []
         lsdb_updated = False
@@ -770,7 +816,10 @@ class DistributedRoutingProtocol(RoutingProtocol):
                     fsm_neighbor = self.ensure_fsm(neighbor)
                     if lsa.header.advertising_router in fsm_neighbor.pending_requested:
                         fsm_neighbor.pending_requested.remove(lsa.header.advertising_router)
-                        if fsm_neighbor.state == "Loading" and len(fsm_neighbor.pending_requested) == 0:
+                        if (
+                            fsm_neighbor.state == "Loading"
+                            and len(fsm_neighbor.pending_requested) == 0
+                        ):
                             self.set_state(neighbor, "Full")
         if lsdb_updated:  # recompute routes if LSDB is updated
             forwarding_table = self.run_spf()
@@ -787,4 +836,6 @@ class DistributedRoutingProtocol(RoutingProtocol):
             src (str): name of a source node.
             payload (LSAckPayload): payload of LSAck message.
         """
-        log.logger.info(f"{self.owner.name}: Received LSAck from {src}: {payload.acks}. Do nothing for now.")
+        log.logger.info(
+            f"{self.owner.name}: Received LSAck from {src}: {payload.acks}. Do nothing for now."
+        )

@@ -17,8 +17,26 @@ from ..constants import EPSILON
 a = np.array([[0, 1], [0, 0]])
 a_dag = np.array([[0, 0], [1, 0]])
 
-povm_0 = 1/2 * (np.kron(a_dag @ a, np.eye(2)) - 1j*np.kron(a, a_dag) + 1j*np.kron(a_dag, a) + np.kron(np.eye(2), a_dag @ a))
-povm_1 = 1/2 * (np.kron(a_dag @ a, np.eye(2)) + 1j*np.kron(a, a_dag) - 1j*np.kron(a_dag, a) + np.kron(np.eye(2), a_dag @ a))
+povm_0 = (
+    1
+    / 2
+    * (
+        np.kron(a_dag @ a, np.eye(2))
+        - 1j * np.kron(a, a_dag)
+        + 1j * np.kron(a_dag, a)
+        + np.kron(np.eye(2), a_dag @ a)
+    )
+)
+povm_1 = (
+    1
+    / 2
+    * (
+        np.kron(a_dag @ a, np.eye(2))
+        + 1j * np.kron(a, a_dag)
+        - 1j * np.kron(a_dag, a)
+        + np.kron(np.eye(2), a_dag @ a)
+    )
+)
 
 
 @lru_cache(maxsize=1000)
@@ -35,8 +53,9 @@ def measure_state_with_cache(state: tuple[complex, complex], basis: tuple[tuple[
 
 
 @lru_cache(maxsize=1000)
-def measure_entangled_state_with_cache(state: tuple[complex], basis: tuple[tuple[complex]], 
-                                       state_index: int, num_states: int) -> tuple[np.ndarray, np.ndarray, float]:
+def measure_entangled_state_with_cache(
+    state: tuple[complex], basis: tuple[tuple[complex]], state_index: int, num_states: int
+) -> tuple[np.ndarray, np.ndarray, float]:
 
     state = np.array(state)
     u = np.array(basis[0], dtype=complex)
@@ -73,8 +92,9 @@ def measure_entangled_state_with_cache(state: tuple[complex], basis: tuple[tuple
 
 
 @lru_cache(maxsize=1000)
-def measure_multiple_with_cache(state: tuple[complex], basis: tuple[tuple[complex]], 
-                                length_diff: int) -> tuple[list[np.ndarray], list[float]]:
+def measure_multiple_with_cache(
+    state: tuple[complex], basis: tuple[tuple[complex]], length_diff: int
+) -> tuple[list[np.ndarray], list[float]]:
 
     state = np.array(state)
     # construct measurement operators, projectors, and probabilities of measurement
@@ -83,8 +103,10 @@ def measure_multiple_with_cache(state: tuple[complex], basis: tuple[tuple[comple
     for i, vector in enumerate(basis):
         vector = np.array(vector, dtype=complex)
         M = np.outer(vector.conj(), vector)  # measurement operator
-        projectors[i] = np.kron(M, np.identity(2 ** length_diff))  # projector
-        probabilities[i] = (state.conj().transpose() @ projectors[i].conj().transpose() @ projectors[i] @ state).real
+        projectors[i] = np.kron(M, np.identity(2**length_diff))  # projector
+        probabilities[i] = (
+            state.conj().transpose() @ projectors[i].conj().transpose() @ projectors[i] @ state
+        ).real
         if probabilities[i] < 0:
             probabilities[i] = 0
 
@@ -110,8 +132,9 @@ def measure_state_with_cache_ket(state: tuple[complex, complex]) -> float:
 
 
 @lru_cache(maxsize=1000)
-def measure_entangled_state_with_cache_ket(state: tuple[complex], state_index: int, 
-                                           num_states: int) -> tuple[np.ndarray, np.ndarray, float]:
+def measure_entangled_state_with_cache_ket(
+    state: tuple[complex], state_index: int, num_states: int
+) -> tuple[np.ndarray, np.ndarray, float]:
 
     state = np.array(state)
     # generate measurement operators. measure qubit at state_index, with the measured qubit traced out
@@ -137,11 +160,12 @@ def measure_entangled_state_with_cache_ket(state: tuple[complex], state_index: i
 
 
 @lru_cache(maxsize=1000)
-def measure_multiple_with_cache_ket(state: tuple[complex], num_states: int, 
-                                    length_diff: int) -> tuple[list[np.ndarray], list[float]]:
+def measure_multiple_with_cache_ket(
+    state: tuple[complex], num_states: int, length_diff: int
+) -> tuple[list[np.ndarray], list[float]]:
 
     state = np.array(state)
-    basis_count = 2 ** num_states
+    basis_count = 2**num_states
 
     # construct measurement operators, projectors, and probabilities of measurement
     projectors = [None] * basis_count
@@ -149,7 +173,7 @@ def measure_multiple_with_cache_ket(state: tuple[complex], num_states: int,
     for i in range(basis_count):
         M = np.zeros((1, basis_count), dtype=complex)  # measurement operator
         M[0, i] = 1
-        projectors[i] = np.kron(M, np.identity(2 ** length_diff))  # projector
+        projectors[i] = np.kron(M, np.identity(2**length_diff))  # projector
         probabilities[i] = (state.conj().T @ projectors[i].T @ projectors[i] @ state).real
         if probabilities[i] < 0:
             probabilities[i] = 0
@@ -179,8 +203,9 @@ def measure_state_with_cache_density(state: tuple[tuple[complex, complex]]) -> f
 
 
 @lru_cache(maxsize=1000)
-def measure_entangled_state_with_cache_density(state: tuple[tuple[complex]], state_index: int, 
-                                               num_states: int) -> tuple[np.ndarray, np.ndarray, float]:
+def measure_entangled_state_with_cache_density(
+    state: tuple[tuple[complex]], state_index: int, num_states: int
+) -> tuple[np.ndarray, np.ndarray, float]:
 
     state = np.array(state)
 
@@ -212,11 +237,12 @@ def measure_entangled_state_with_cache_density(state: tuple[tuple[complex]], sta
 
 
 @lru_cache(maxsize=1000)
-def measure_multiple_with_cache_density(state: tuple[tuple[complex]], 
-                                        num_states: int, length_diff: int) -> tuple[list[np.ndarray], list[float]]:
+def measure_multiple_with_cache_density(
+    state: tuple[tuple[complex]], num_states: int, length_diff: int
+) -> tuple[list[np.ndarray], list[float]]:
 
     state = np.array(state)
-    basis_count = 2 ** num_states
+    basis_count = 2**num_states
 
     # construct measurement operators, projectors, and probabilities of measurement
     projectors = [None] * basis_count
@@ -224,7 +250,7 @@ def measure_multiple_with_cache_density(state: tuple[tuple[complex]],
     for i in range(basis_count):
         M = np.zeros((basis_count, basis_count), dtype=complex)  # measurement operator
         M[i, i] = 1
-        projectors[i] = np.kron(M, np.identity(2 ** length_diff))  # projector
+        projectors[i] = np.kron(M, np.identity(2**length_diff))  # projector
         probabilities[i] = np.trace(state @ projectors[i]).real
         if probabilities[i] < 0:
             probabilities[i] = 0
@@ -243,8 +269,9 @@ def measure_multiple_with_cache_density(state: tuple[tuple[complex]],
 
 
 @lru_cache(maxsize=1000)
-def measure_state_with_cache_fock_density(state: tuple[tuple[complex]], 
-                                          povms: tuple[tuple[tuple[complex]]]) -> tuple[list[np.ndarray], list[float]]:
+def measure_state_with_cache_fock_density(
+    state: tuple[tuple[complex]], povms: tuple[tuple[tuple[complex]]]
+) -> tuple[list[np.ndarray], list[float]]:
     state = np.array(state)
     povms = [np.array(povm) for povm in povms]
 
@@ -268,10 +295,13 @@ def measure_state_with_cache_fock_density(state: tuple[tuple[complex]],
 
 
 @lru_cache(maxsize=1000)
-def measure_entangled_state_with_cache_fock_density(state: tuple[tuple[complex]], system_index: int, 
-                                                    num_systems: int, povms: tuple[tuple[tuple[complex]]], 
-                                                    truncation: int = 1) -> tuple[list[np.ndarray], list[float]]:
-
+def measure_entangled_state_with_cache_fock_density(
+    state: tuple[tuple[complex]],
+    system_index: int,
+    num_systems: int,
+    povms: tuple[tuple[tuple[complex]]],
+    truncation: int = 1,
+) -> tuple[list[np.ndarray], list[float]]:
     """Measure one subsystem of a larger composite system.
 
     The measurement SHOULD NOT be entangling measurement, and thus POVM operators should be precisely consisted of
@@ -320,10 +350,13 @@ def measure_entangled_state_with_cache_fock_density(state: tuple[tuple[complex]]
 
 
 @lru_cache(maxsize=1000)
-def measure_multiple_with_cache_fock_density(state: tuple[tuple[complex]], indices: tuple[int], 
-                                             num_systems: int, povms: tuple[tuple[tuple[complex]]], 
-                                             truncation: int = 1) -> tuple[list[np.ndarray], list[float]]:
-
+def measure_multiple_with_cache_fock_density(
+    state: tuple[tuple[complex]],
+    indices: tuple[int],
+    num_systems: int,
+    povms: tuple[tuple[tuple[complex]]],
+    truncation: int = 1,
+) -> tuple[list[np.ndarray], list[float]]:
     """Measure multiple subsystems of a larger composite system.
 
     Should be called by Quantum Managers.
@@ -389,9 +422,9 @@ def measure_multiple_with_cache_fock_density(state: tuple[tuple[complex]], indic
 
 
 @lru_cache(maxsize=1000)
-def density_partial_trace(state: tuple[tuple[complex]], indices: tuple[int], 
-                          num_systems: int, truncation: int = 1) -> np.ndarray:
-
+def density_partial_trace(
+    state: tuple[tuple[complex]], indices: tuple[int], num_systems: int, truncation: int = 1
+) -> np.ndarray:
     """Traces out subsystems systems at given indices.
 
     Args:
@@ -409,8 +442,8 @@ def density_partial_trace(state: tuple[tuple[complex]], indices: tuple[int],
 
     for i, idx in enumerate(indices):
         offset = num_systems - i
-        temp = temp.reshape((truncation+1,) * offset * 2)
-        temp = np.trace(temp, axis1=(idx-i), axis2=(offset+idx-i))
+        temp = temp.reshape((truncation + 1,) * offset * 2)
+        temp = np.trace(temp, axis1=(idx - i), axis2=(offset + idx - i))
 
     output_dim = (truncation + 1) ** (num_systems - len(indices))
     output_state = temp.reshape((output_dim, output_dim))
@@ -419,7 +452,7 @@ def density_partial_trace(state: tuple[tuple[complex]], indices: tuple[int],
 
 def random_state() -> list:
     """Generate a random pure state vector for a single qubit.
-    
+
     The function returns a list of two elements representing the amplitudes of the quantum state
     in the computational basis [|0>, |1>]. The first element is a real number (float) corresponding
     to the amplitude of |0>, and the second element is a complex number corresponding to the amplitude of |1>.
@@ -439,14 +472,16 @@ def verify_same_state_vector(state1: list, state2: list) -> bool:
     Args:
         state1 (list): The first quantum state vector.
         state2 (list): The second quantum state vector.
-    
+
     Returns:
         bool: True if the state vectors are the same, False otherwise.
     """
-    if len(state1) != len(state2):    # Length check
+    if len(state1) != len(state2):  # Length check
         return False
 
-    global_phase = None               # Find the first non-zero element in state1/state2 to estimate the global phase
+    global_phase = (
+        None  # Find the first non-zero element in state1/state2 to estimate the global phase
+    )
     for a, b in zip(state1, state2):
         if abs(a) > EPSILON and abs(b) > EPSILON:
             global_phase = b / a
@@ -455,7 +490,9 @@ def verify_same_state_vector(state1: list, state2: list) -> bool:
     if global_phase is None:
         return False
 
-    global_phase /= abs(global_phase) # Normalize phase to have unit magnitude (global phase must be on the unit circle)
+    global_phase /= abs(
+        global_phase
+    )  # Normalize phase to have unit magnitude (global phase must be on the unit circle)
 
     for a, b in zip(state1, state2):  # Check if all elements match up to this global phase
         if abs(b - global_phase * a) > EPSILON:
@@ -481,14 +518,14 @@ def pretty_ket(vector, precision: int = 4, tolerance: float = EPSILON) -> str:
     terms = []
     vector = np.array(vector, dtype=complex)
     for k, a in enumerate(vector):
-        if abs(a) < tolerance: 
+        if abs(a) < tolerance:
             continue
         re = round(a.real, precision)
         im = round(a.imag, precision)
         # avoid "-0.0"
-        if abs(re) < 10**(-precision): 
+        if abs(re) < 10 ** (-precision):
             re = 0.0
-        if abs(im) < 10**(-precision): 
+        if abs(im) < 10 ** (-precision):
             im = 0.0
 
         if im == 0:

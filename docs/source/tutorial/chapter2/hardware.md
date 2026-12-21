@@ -40,18 +40,27 @@ We'll put the detector on the receiver node, and the memory on the sender node.
 ```python
 import sequence as sq
 
+
 class SenderNode(sq.Node):
     def __init__(self, name, timeline):
         super().__init__(name, timeline)
-        
+
         memory_name = name + ".memory"
-        memory = sq.Memory(memory_name, timeline, fidelity=1, frequency=0,
-                        efficiency=1, coherence_time=0, wavelength=500)
+        memory = sq.Memory(
+            memory_name,
+            timeline,
+            fidelity=1,
+            frequency=0,
+            efficiency=1,
+            coherence_time=0,
+            wavelength=500,
+        )
         self.add_component(memory)
         memory.add_receiver(self)
 
     def get(self, photon, **kwargs):
-        self.send_qubit(kwargs['dst'], photon)
+        self.send_qubit(kwargs["dst"], photon)
+
 
 class ReceiverNode(sq.Node):
     def __init__(self, name, timeline):
@@ -127,6 +136,7 @@ We are now ready to start writing the main function of our script. The first ste
 
 ```python
 import sequence as sq
+
 tl = sq.Timeline(10e12)
 ```
 
@@ -143,6 +153,7 @@ Note that we also set the random generator seed for our nodes to ensure reproduc
 
 ```python
 import sequence as sq
+
 qc = sq.QuantumChannel("qc", tl, attenuation=0, distance=1e3)
 qc.set_ends(node1, node2.name)
 ```
@@ -172,7 +183,7 @@ class Counter:
 
     def trigger(self, detector, info):
         self.count += 1
-        self.time = info['time']
+        self.time = info["time"]
 ```
 
 We must also schedule an excite event for the memory, which will send a photon to a connected node supplied as an argument (in this case, we'll use `"node2"`). Let's put it at time 0:
@@ -217,13 +228,16 @@ We'll include all memory modification in the `start` method, which will activate
 ```python
 import math
 
+
 class Sender:
     def __init__(self, owner, memory_name):
         self.owner = owner
         self.memory = self.owner.components[memory_name]
 
     def start(self, period):
-        process1 = sq.Process(self.memory, "update_state", [[complex(math.sqrt(1/2)), complex(math.sqrt(1/2))]])
+        process1 = sq.Process(
+            self.memory, "update_state", [[complex(math.sqrt(1 / 2)), complex(math.sqrt(1 / 2))]]
+        )
         process2 = sq.Process(self.memory, "excite", ["node2"])
         for i in range(NUM_TRIALS):
             event1 = sq.Event(i * period, process1)
@@ -239,15 +253,22 @@ class SenderNode(sq.Node):
     def __init__(self, name, timeline):
         super().__init__(name, timeline)
         memory_name = name + ".memory"
-        memory = sq.Memory(memory_name, timeline, fidelity=1, frequency=0,
-                        efficiency=1, coherence_time=0, wavelength=500)
+        memory = sq.Memory(
+            memory_name,
+            timeline,
+            fidelity=1,
+            frequency=0,
+            efficiency=1,
+            coherence_time=0,
+            wavelength=500,
+        )
         self.add_component(memory)
         memory.add_receiver(self)
 
         self.sender = Sender(self, memory_name)
 
     def get(self, photon, **kwargs):
-        self.send_qubit(kwargs['dst'], photon)
+        self.send_qubit(kwargs["dst"], photon)
 ```
 
 ### Step 6: Running and Output
@@ -257,7 +278,7 @@ We will also add a call to the `start` method of our protocol, using a calculate
 We'll use a predetermined frequency `FREQUENCY` (given in Hz) for a set number of trials `NUM_TRIALS`.
 
 ```python
-FREQUENCY = 150 # Hz
+FREQUENCY = 150  # Hz
 NUM_TRIALS = 100
 tl.init()
 period = int(1e12 / FREQUENCY)
@@ -290,6 +311,7 @@ Our protocols will need a custom message type to work. In sequence, message type
 ```python
 from enum import Enum, auto
 
+
 class MsgType(Enum):
     PING = auto()
     PONG = auto()
@@ -299,6 +321,7 @@ Now we can define the protocols. They will inherit from the `Protocol` class in 
 
 ```python
 import sequence as sq
+
 
 class PingProtocol(sq.Protocol):
     def __init__(self, owner: sq.Node, name: str, other_name: str, other_node: str):
@@ -325,7 +348,7 @@ class PongProtocol(sq.Protocol):
         owner.protocols.append(self)
         self.other_name = other_name
         self.other_node = other_node
-    
+
     def init(self):
         pass
 

@@ -54,22 +54,29 @@ class SimpleManager:
         self.ent_counter = 0
 
     def update(self, protocol, memory, state):
-        if state == 'RAW':
+        if state == "RAW":
             self.raw_counter += 1
             memory.reset()
         else:
             self.ent_counter += 1
 
     def create_protocol(self, middle: str, other: str):
-        self.owner.protocols = [sq.EntanglementGenerationA.create(self.owner, f'{self.owner.name}.eg', middle, other,
-                                                               self.owner.components[self.memo_name])]
+        self.owner.protocols = [
+            sq.EntanglementGenerationA.create(
+                self.owner,
+                f"{self.owner.name}.eg",
+                middle,
+                other,
+                self.owner.components[self.memo_name],
+            )
+        ]
 
 
 class EntangleGenNode(sq.Node):
     def __init__(self, name: str, tl: sq.Timeline):
         super().__init__(name, tl)
 
-        memo_name = '%s.memo' % name
+        memo_name = "%s.memo" % name
         memory = sq.Memory(memo_name, tl, 0.9, 2000, 1, -1, 500)
         memory.owner = self
         memory.add_receiver(self)
@@ -85,7 +92,7 @@ class EntangleGenNode(sq.Node):
         self.protocols[0].received_message(src, msg)
 
     def get(self, photon, **kwargs):
-        self.send_qubit(kwargs['dst'], photon)
+        self.send_qubit(kwargs["dst"], photon)
 ```
 
 In this customized `Node` class, we overwrite the `init`, `receive_message`, and `get` methods.
@@ -129,18 +136,18 @@ import sequence as sq
 
 tl = sq.Timeline()
 
-node1 = EntangleGenNode('node1', tl)
-node2 = EntangleGenNode('node2', tl)
-bsm_node = sq.BSMNode('bsm_node', tl, ['node1', 'node2'])
+node1 = EntangleGenNode("node1", tl)
+node2 = EntangleGenNode("node2", tl)
+bsm_node = sq.BSMNode("bsm_node", tl, ["node1", "node2"])
 node1.set_seed(0)
 node2.set_seed(1)
 bsm_node.set_seed(2)
 
 bsm = bsm_node.get_components_by_type("SingleAtomBSM")[0]
-bsm.update_detectors_params('efficiency', 1)
+bsm.update_detectors_params("efficiency", 1)
 
-qc1 = sq.QuantumChannel('qc1', tl, attenuation=0, distance=1000)
-qc2 = sq.QuantumChannel('qc2', tl, attenuation=0, distance=1000)
+qc1 = sq.QuantumChannel("qc1", tl, attenuation=0, distance=1000)
+qc2 = sq.QuantumChannel("qc2", tl, attenuation=0, distance=1000)
 qc1.set_ends(node1, bsm_node.name)
 qc2.set_ends(node2, bsm_node.name)
 
@@ -149,7 +156,7 @@ nodes = [node1, node2, bsm_node]
 for i in range(3):
     for j in range(3):
         if i != j:
-            cc = sq.ClassicalChannel(f'cc_{nodes[i].name}_{nodes[j].name}', tl, 1000, 1e8)
+            cc = sq.ClassicalChannel(f"cc_{nodes[i].name}_{nodes[j].name}", tl, 1000, 1e8)
             cc.set_ends(nodes[i], nodes[j].name)
 ```
 
@@ -175,13 +182,13 @@ def pair_protocol(node1: sq.Node, node2: sq.Node):
     p2.set_others(p1.name, node1.name, [node1_memo_name])
 
 
-node1.resource_manager.create_protocol('bsm_node', 'node2')
-node2.resource_manager.create_protocol('bsm_node', 'node1')
+node1.resource_manager.create_protocol("bsm_node", "node2")
+node2.resource_manager.create_protocol("bsm_node", "node1")
 pair_protocol(node1, node2)
 
 memory = node1.get_components_by_type("Memory")[0]
 
-print('before', memory.entangled_memory, memory.fidelity)
+print("before", memory.entangled_memory, memory.fidelity)
 # "before node1.memo {'node_id': None, 'memo_id': None} 0"
 
 tl.init()
@@ -189,7 +196,7 @@ node1.protocols[0].start()
 node2.protocols[0].start()
 tl.run()
 
-print('after', memory.entangled_memory, memory.fidelity)
+print("after", memory.entangled_memory, memory.fidelity)
 # (if the generation fails) "after node1.memo {'node_id': None, 'memo_id': None} 0"
 # (if the generation succeeds) "after node1.memo {'node_id': 'node2', 'memo_id': 'node2.memo'} 0.9"
 ```
@@ -212,8 +219,8 @@ We will use the `Memory.reset()` method to reset the state of quantum memories b
 tl.init()
 for i in range(1000):
     tl.time = tl.now() + 1e11
-    node1.resource_manager.create_protocol('bsm_node', 'node2')
-    node2.resource_manager.create_protocol('bsm_node', 'node1')
+    node1.resource_manager.create_protocol("bsm_node", "node2")
+    node2.resource_manager.create_protocol("bsm_node", "node1")
     pair_protocol(node1, node2)
 
     node1.protocols[0].start()
@@ -221,7 +228,7 @@ for i in range(1000):
     tl.run()
 
 print("node1 entangled memories : available memories")
-print(node1.resource_manager.ent_counter, ':', node1.resource_manager.raw_counter)
+print(node1.resource_manager.ent_counter, ":", node1.resource_manager.raw_counter)
 # (around 500:500; the exact number depends on the seed of numpy.random)
 ```
 
@@ -261,7 +268,7 @@ class SimpleManager:
         self.ent_counter = 0
 
     def update(self, protocol, memory, state):
-        if state == 'RAW':
+        if state == "RAW":
             self.raw_counter += 1
             memory.reset()
         else:
@@ -270,16 +277,20 @@ class SimpleManager:
     def create_protocol(self):
         kept_memo = self.owner.components[self.kept_memo_name]
         meas_memo = self.owner.components[self.meas_memo_name]
-        self.owner.protocols = [sq.PurificationProtocol.create(self.owner, 'purification_protocol', kept_memo, meas_memo)]
+        self.owner.protocols = [
+            sq.PurificationProtocol.create(
+                self.owner, "purification_protocol", kept_memo, meas_memo
+            )
+        ]
 
 
 class PurifyNode(sq.Node):
     def __init__(self, name: str, tl: sq.Timeline):
         super().__init__(name, tl)
-        kept_memo_name = '%s.kept_memo' % name
-        meas_memo_name = '%s.meas_memo' % name
-        kept_memo = sq.Memory(f'{name}.kept_memo', tl, 0.9, 2000, 1, -1, 500)
-        meas_memo = sq.Memory(f'{name}.meas_memo', tl, 0.9, 2000, 1, -1, 500)
+        kept_memo_name = "%s.kept_memo" % name
+        meas_memo_name = "%s.meas_memo" % name
+        kept_memo = sq.Memory(f"{name}.kept_memo", tl, 0.9, 2000, 1, -1, 500)
+        meas_memo = sq.Memory(f"{name}.meas_memo", tl, 0.9, 2000, 1, -1, 500)
         self.add_component(kept_memo)
         self.add_component(meas_memo)
 
@@ -305,13 +316,13 @@ We can now use the code below to create the simulated network.
 ```python
 tl = sq.Timeline()
 
-node1 = PurifyNode('node1', tl)
-node2 = PurifyNode('node2', tl)
+node1 = PurifyNode("node1", tl)
+node2 = PurifyNode("node2", tl)
 node1.set_seed(0)
 node2.set_seed(1)
 
-cc0 = sq.ClassicalChannel('cc0', tl, 1000, 1e9)
-cc1 = sq.ClassicalChannel('cc1', tl, 1000, 1e9)
+cc0 = sq.ClassicalChannel("cc0", tl, 1000, 1e9)
+cc1 = sq.ClassicalChannel("cc1", tl, 1000, 1e9)
 cc0.set_ends(node1, node2.name)
 cc1.set_ends(node2, node1.name)
 ```
@@ -328,10 +339,10 @@ def entangle_memory(memo1: sq.Memory, memo2: sq.Memory, fidelity: float):
     memo1.reset()
     memo2.reset()
 
-    memo1.entangled_memory['node_id'] = memo2.owner.name
-    memo1.entangled_memory['memo_id'] = memo2.name
-    memo2.entangled_memory['node_id'] = memo1.owner.name
-    memo2.entangled_memory['memo_id'] = memo1.name
+    memo1.entangled_memory["node_id"] = memo2.owner.name
+    memo1.entangled_memory["memo_id"] = memo2.name
+    memo2.entangled_memory["node_id"] = memo1.owner.name
+    memo2.entangled_memory["memo_id"] = memo1.name
 
     memo1.fidelity = memo2.fidelity = fidelity
 
@@ -444,8 +455,8 @@ The `right_memo` is the memory entangled with the memory on the right `SwapNodeB
 class SwapNodeA(sq.Node):
     def __init__(self, name: str, tl: sq.Timeline):
         super().__init__(name, tl)
-        left_memo_name = '%s.left_memo' % name
-        right_memo_name = '%s.right_memo' % name
+        left_memo_name = "%s.left_memo" % name
+        right_memo_name = "%s.right_memo" % name
         left_memo = sq.Memory(left_memo_name, tl, 0.9, 2000, 1, -1, 500)
         right_memo = sq.Memory(right_memo_name, tl, 0.9, 2000, 1, -1, 500)
         self.add_component(left_memo)
@@ -463,7 +474,7 @@ The code for `SwapNodeB` is identical to `SwapNodeA` but with only one memory:
 class SwapNodeB(sq.Node):
     def __init__(self, name: str, tl: sq.Timeline):
         super().__init__(name, tl)
-        memo_name = '%s.memo' % name
+        memo_name = "%s.memo" % name
         memo = sq.Memory(memo_name, tl, 0.9, 2000, 1, -1, 500)
         self.add_component(memo)
 
@@ -497,6 +508,7 @@ We will set up the manager so that it automatically creates the right type of sw
 ```python
 import sequence as sq
 
+
 class SimpleManager:
     def __init__(self, owner, memo_names):
         self.owner = owner
@@ -505,7 +517,7 @@ class SimpleManager:
         self.ent_counter = 0
 
     def update(self, protocol, memory, state):
-        if state == 'RAW':
+        if state == "RAW":
             self.raw_counter += 1
             memory.reset()
         else:
@@ -515,11 +527,16 @@ class SimpleManager:
         if type(self.owner) is SwapNodeA:
             left_memo = self.owner.components[self.memo_names[0]]
             right_memo = self.owner.components[self.memo_names[1]]
-            self.owner.protocols = [sq.EntanglementSwappingA.create(self.owner, 'ESA', left_memo, right_memo,
-                                                                 success_prob=1, degradation=0.99)]
+            self.owner.protocols = [
+                sq.EntanglementSwappingA.create(
+                    self.owner, "ESA", left_memo, right_memo, success_prob=1, degradation=0.99
+                )
+            ]
         else:
             memo = self.owner.components[self.memo_names[0]]
-            self.owner.protocols = [sq.EntanglementSwappingB.create(self.owner, f'{self.owner.name}.ESB', memo)]
+            self.owner.protocols = [
+                sq.EntanglementSwappingB.create(self.owner, f"{self.owner.name}.ESB", memo)
+            ]
 ```
 
 ### Step 2: Create Network
@@ -529,9 +546,9 @@ We create the three nodes and connect them with classical channels.
 ```python
 tl = sq.Timeline()
 
-left_node = SwapNodeB('left', tl)
-right_node = SwapNodeB('right', tl)
-mid_node = SwapNodeA('mid', tl)
+left_node = SwapNodeB("left", tl)
+right_node = SwapNodeB("right", tl)
+mid_node = SwapNodeA("mid", tl)
 left_node.set_seed(0)
 right_node.set_seed(1)
 mid_node.set_seed(2)
@@ -540,7 +557,7 @@ nodes = [left_node, right_node, mid_node]
 
 for i in range(3):
     for j in range(3):
-        cc = sq.ClassicalChannel('cc_%s_%s' % (nodes[i].name, nodes[j].name), tl, 1000, 1e9)
+        cc = sq.ClassicalChannel("cc_%s_%s" % (nodes[i].name, nodes[j].name), tl, 1000, 1e9)
         cc.set_ends(nodes[i], nodes[j].name)
 ```
 
@@ -556,12 +573,19 @@ def pair_protocol(node1, node2, node_mid):
     p1 = node1.protocols[0]
     p2 = node2.protocols[0]
     pmid = node_mid.protocols[0]
-    p1.set_others(pmid.name, node_mid.name,
-                  [node_mid.resource_manager.memo_names[0], node_mid.resource_manager.memo_names[1]])
-    p2.set_others(pmid.name, node_mid.name,
-                  [node_mid.resource_manager.memo_names[0], node_mid.resource_manager.memo_names[1]])
+    p1.set_others(
+        pmid.name,
+        node_mid.name,
+        [node_mid.resource_manager.memo_names[0], node_mid.resource_manager.memo_names[1]],
+    )
+    p2.set_others(
+        pmid.name,
+        node_mid.name,
+        [node_mid.resource_manager.memo_names[0], node_mid.resource_manager.memo_names[1]],
+    )
     pmid.set_others(p1.name, node1.name, [node1.resource_manager.memo_names[0]])
     pmid.set_others(p2.name, node2.name, [node2.resource_manager.memo_names[0]])
+
 
 left_memo = left_node.components[left_node.resource_manager.memo_names[0]]
 right_memo = right_node.components[right_node.resource_manager.memo_names[0]]

@@ -30,5 +30,5 @@ from .swapping import (
 from .teleportation import (
     TeleportMessage as TeleportMessage,
     TeleportMsgType as TeleportMsgType,
-    TeleportProtocol as TeleportProtocol
+    TeleportProtocol as TeleportProtocol,
 )

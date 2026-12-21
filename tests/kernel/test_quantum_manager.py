@@ -7,17 +7,25 @@ import pytest
 import stim
 
 from sequence.kernel.quantum_state import StabilizerState, KetState
-from sequence.kernel.quantum_manager import (QuantumManagerDensity, QuantumManagerDensityFock, 
-                                             QuantumManagerKet, QuantumManagerStabilizer, QuantumManagerBellDiagonal)
+from sequence.kernel.quantum_manager import (
+    QuantumManagerDensity,
+    QuantumManagerDensityFock,
+    QuantumManagerKet,
+    QuantumManagerStabilizer,
+    QuantumManagerBellDiagonal,
+)
 from sequence.kernel.quantum_manager.utils import swap_qubits, validate_circuit_run
-from sequence.kernel.quantum_utils import (measure_state_with_cache_ket, measure_entangled_state_with_cache_ket, 
-                                           measure_multiple_with_cache_ket)
+from sequence.kernel.quantum_utils import (
+    measure_state_with_cache_ket,
+    measure_entangled_state_with_cache_ket,
+    measure_multiple_with_cache_ket,
+)
 from sequence.components.circuit import Circuit
 from sequence.constants import SECOND
 from sequence.kernel.timeline import Timeline
 
 
-class DumbCircuit():
+class DumbCircuit:
     def __init__(self, size, matrix):
         self.size = size
         self.matrix = matrix
@@ -37,7 +45,7 @@ def test_qmanager_new():
     NUM_TESTS = 1000
 
     qm = QuantumManagerKet()
-    
+
     keys = []
     for _ in range(NUM_TESTS):
         keys.append(qm.new())
@@ -106,12 +114,12 @@ def test_qmanager_circuit():
     circuit2.x(0)
     qm.run_circuit(circuit2, [key1])
     assert np.all(qm.get(key1).state == np.array([0, 0, 1, 0]))
-    assert (qm.get(key1) is qm.get(key2))
+    assert qm.get(key1) is qm.get(key2)
 
     # extension of circuit
     key1 = qm.new()
     key2 = qm.new()
-    qm.set([key1, key2], [0.5 ** 0.5, 0.5 ** 0.5, 0, 0])
+    qm.set([key1, key2], [0.5**0.5, 0.5**0.5, 0, 0])
     circuit1 = Circuit(1)
     circuit1.x(0)
     qm.run_circuit(circuit1, [key2])
@@ -122,7 +130,7 @@ def test_qmanager_circuit():
 
     key3 = qm.new()
     key4 = qm.new()
-    qm.set([key3, key4], [0.5 ** 0.5, 0.5 ** 0.5, 0, 0])
+    qm.set([key3, key4], [0.5**0.5, 0.5**0.5, 0, 0])
     circuit2 = Circuit(2)
     circuit2.x(1)
     qm.run_circuit(circuit2, [key3, key4])
@@ -135,7 +143,9 @@ def test_qmanager_circuit():
     assert np.array_equal(qm.get(key1).state, qm.get(key3).state)
 
 
-def _reference_run_circuit(qm: QuantumManagerKet, circuit: Circuit, keys: list[int], meas_samp: float = None):
+def _reference_run_circuit(
+    qm: QuantumManagerKet, circuit: Circuit, keys: list[int], meas_samp: float = None
+):
     """Stock matrix-path circuit execution -- the pre-optimization reference for the
     fast run_circuit. Builds the full circuit unitary (via _reference_prepare_circuit /
     qutip) and applies it, measuring through _reference_measure. Kept in the test so the
@@ -172,7 +182,7 @@ def _reference_prepare_circuit(qm: QuantumManagerKet, circuit: Circuit, keys: li
     circ_mat = circuit.get_unitary_matrix()
     if circuit.size < len(all_keys):
         diff = len(all_keys) - circuit.size
-        circ_mat = np.kron(circ_mat, np.identity(2 ** diff))
+        circ_mat = np.kron(circ_mat, np.identity(2**diff))
 
     if not all([all_keys.index(key) == i for i, key in enumerate(keys)]):
         all_keys, swap_mat = swap_qubits(all_keys, keys)
@@ -181,9 +191,11 @@ def _reference_prepare_circuit(qm: QuantumManagerKet, circuit: Circuit, keys: li
     return new_state, all_keys, circ_mat
 
 
-def _reference_measure(qm: QuantumManagerKet, state: np.ndarray, keys: list[int], all_keys: list[int], meas_samp: float):
+def _reference_measure(
+    qm: QuantumManagerKet, state: np.ndarray, keys: list[int], all_keys: list[int], meas_samp: float
+):
     """The old QuantumManagerKet._measure(), no longer used in production.
-       Handles single- and multi-qubit measurement by building the projected states via the cached utilities.
+    Handles single- and multi-qubit measurement by building the projected states via the cached utilities.
     """
     if len(keys) == 1:
         if len(all_keys) == 1:
@@ -191,7 +203,9 @@ def _reference_measure(qm: QuantumManagerKet, state: np.ndarray, keys: list[int]
             result = 0 if meas_samp < prob_0 else 1
         else:
             state_index = all_keys.index(keys[0])
-            state_0, state_1, prob_0 = measure_entangled_state_with_cache_ket(tuple(state), state_index, len(all_keys))
+            state_0, state_1, prob_0 = measure_entangled_state_with_cache_ket(
+                tuple(state), state_index, len(all_keys)
+            )
             new_state = np.array(state_0 if meas_samp < prob_0 else state_1, dtype=complex)
             result = 0 if meas_samp < prob_0 else 1
         all_keys.remove(keys[0])
@@ -200,9 +214,11 @@ def _reference_measure(qm: QuantumManagerKet, state: np.ndarray, keys: list[int]
             all_keys, swap_mat = swap_qubits(all_keys, keys)
             state = swap_mat @ state
         len_diff = len(all_keys) - len(keys)
-        new_states, probabilities = measure_multiple_with_cache_ket(tuple(state), len(keys), len_diff)
+        new_states, probabilities = measure_multiple_with_cache_ket(
+            tuple(state), len(keys), len_diff
+        )
         for i in range(int(2 ** len(keys))):
-            if meas_samp < sum(probabilities[:i + 1]):
+            if meas_samp < sum(probabilities[: i + 1]):
                 result = i
                 new_state = new_states[i]
                 break
@@ -237,6 +253,7 @@ _EQUIV_CIRCUITS = [
     (3, lambda c: (c.h(0), c.cx(0, 1), c.ccx(0, 1, 2))),
 ]
 
+
 @pytest.mark.parametrize("size, build", _EQUIV_CIRCUITS)
 def test_fast_run_circuit_matches_reference(size: int, build: callable):
     """The fast contraction path produces the same state as the stock matrix path."""
@@ -265,6 +282,7 @@ def test_fast_run_circuit_matches_reference(size: int, build: callable):
 @pytest.mark.parametrize("samp", [0.05, 0.5, 0.95])
 def test_fast_measure_matches_reference(samp):
     """The fast _measure agrees with the projector reference on an entangled state."""
+
     def make_bell():
         qm = QuantumManagerKet()
         qm.new()
@@ -272,39 +290,52 @@ def test_fast_measure_matches_reference(samp):
         circuit = Circuit(2)
         circuit.h(0)
         circuit.cx(0, 1)
-        qm.run_circuit(circuit, [0, 1])   # (|00> + |11>) / sqrt(2)
+        qm.run_circuit(circuit, [0, 1])  # (|00> + |11>) / sqrt(2)
         return qm
 
     key, other = 0, 1
     qm_fast = make_bell()
     qm_ref = make_bell()
 
-    res_fast = qm_fast._measure(np.array(qm_fast.get(key).state, dtype=complex), 
-                                [key], list(qm_fast.get(key).keys), samp)
-    res_ref = _reference_measure(qm_ref, np.array(qm_ref.get(key).state, dtype=complex), 
-                                 [key], list(qm_ref.get(key).keys), samp)
+    res_fast = qm_fast._measure(
+        np.array(qm_fast.get(key).state, dtype=complex), [key], list(qm_fast.get(key).keys), samp
+    )
+    res_ref = _reference_measure(
+        qm_ref,
+        np.array(qm_ref.get(key).state, dtype=complex),
+        [key],
+        list(qm_ref.get(key).keys),
+        samp,
+    )
 
-    assert res_fast == res_ref                                             # same outcome
-    assert np.allclose(qm_fast.get(key).state, qm_ref.get(key).state)      # measured qubit collapsed the same
-    assert np.allclose(qm_fast.get(other).state, qm_ref.get(other).state)  # partner qubit collapsed the same
+    assert res_fast == res_ref  # same outcome
+    assert np.allclose(
+        qm_fast.get(key).state, qm_ref.get(key).state
+    )  # measured qubit collapsed the same
+    assert np.allclose(
+        qm_fast.get(other).state, qm_ref.get(other).state
+    )  # partner qubit collapsed the same
 
 
 @pytest.mark.parametrize("samp", [0.2, 0.8])
 def test_fast_measure_matches_reference_single_qubit(samp):
     """The fast _measure agrees with the projector reference on a lone qubit."""
+
     def make_plus():
         qm = QuantumManagerKet()
         qm.new()
         circuit = Circuit(1)
         circuit.h(0)
-        qm.run_circuit(circuit, [0])      # (|0> + |1>) / sqrt(2)
+        qm.run_circuit(circuit, [0])  # (|0> + |1>) / sqrt(2)
         return qm
 
     qm_fast = make_plus()
     qm_ref = make_plus()
 
     res_fast = qm_fast._measure(np.array(qm_fast.get(0).state, dtype=complex), [0], [0], samp)
-    res_ref = _reference_measure(qm_ref, np.array(qm_ref.get(0).state, dtype=complex), [0], [0], samp)
+    res_ref = _reference_measure(
+        qm_ref, np.array(qm_ref.get(0).state, dtype=complex), [0], [0], samp
+    )
 
     assert res_fast == res_ref
     assert np.allclose(qm_fast.get(0).state, qm_ref.get(0).state)
@@ -330,12 +361,12 @@ def _projector_measure_reference(psi, meas_keys, all_keys, samp):
     rem_keys = [k for k in all_keys if k not in meas_keys]
 
     probs, branches = [], []
-    for i in range(2 ** m):
-        bits = [(i >> (m - 1 - t)) & 1 for t in range(m)]      # meas_keys[0] = high bit
+    for i in range(2**m):
+        bits = [(i >> (m - 1 - t)) & 1 for t in range(m)]  # meas_keys[0] = high bit
         idx = [slice(None)] * n
         for ax, bit in zip(meas_axes, bits):
             idx[ax] = bit
-        branch = tensor[tuple(idx)]                            # amplitudes over rem_keys
+        branch = tensor[tuple(idx)]  # amplitudes over rem_keys
         probs.append(float(np.vdot(branch, branch).real))
         branches.append(branch)
 
@@ -358,9 +389,9 @@ def test_multi_qubit_measure_matches_projector_reference(samp):
     remaining (teleported) qubit against an independent Born-rule computation.
     """
     a, b = np.sqrt(0.3), np.sqrt(0.7)
-    data = np.array([a, b], dtype=complex)                      # qubit 0
-    bell = np.array([1, 0, 0, 1], dtype=complex) / np.sqrt(2)   # qubits 1, 2
-    psi = np.kron(data, bell)                                   # 3-qubit, order [0, 1, 2]
+    data = np.array([a, b], dtype=complex)  # qubit 0
+    bell = np.array([1, 0, 0, 1], dtype=complex) / np.sqrt(2)  # qubits 1, 2
+    psi = np.kron(data, bell)  # 3-qubit, order [0, 1, 2]
 
     # Alice's BSM gates on qubits 0, 1: CX(0->1) then H(0), as full 8x8 operators
     # (CX01 acts on qubits 0,1 -> tensor I on qubit 2; H acts on qubit 0 -> tensor I4).
@@ -381,7 +412,7 @@ def test_multi_qubit_measure_matches_projector_reference(samp):
     for k in meas_keys:
         expected = np.array([1, 0]) if ref_result[k] == 0 else np.array([0, 1])
         assert np.allclose(qm.get(k).state, expected)
-    assert np.allclose(qm.get(rem_keys[0]).state, ref_remainder)   # teleported qubit
+    assert np.allclose(qm.get(rem_keys[0]).state, ref_remainder)  # teleported qubit
 
 
 def test_qmanager_circuit_density():
@@ -391,8 +422,7 @@ def test_qmanager_circuit_density():
     key = qm.new()
     circuit = DumbCircuit(1, np.array([[0, 1], [1, 0]]))
     qm.run_circuit(circuit, [key])
-    desired_state = np.array([[0, 0],
-                              [0, 1]])
+    desired_state = np.array([[0, 0], [0, 1]])
     assert np.array_equal(qm.get(key).state, desired_state)
 
     # two states
@@ -400,10 +430,7 @@ def test_qmanager_circuit_density():
     key2 = qm.new()
     circuit = DumbCircuit(2, np.identity(4))
     qm.run_circuit(circuit, [key1, key2])
-    desired_state = np.array([[1, 0, 0, 0],
-                              [0, 0, 0, 0],
-                              [0, 0, 0, 0],
-                              [0, 0, 0, 0]])
+    desired_state = np.array([[1, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]])
     assert qm.get(key1) is qm.get(key2)
     assert np.array_equal(qm.get(key1).state, desired_state)
 
@@ -422,12 +449,9 @@ def test_qmanager_circuit_density():
     qm.run_circuit(circuit1, [key1, key2])
     circuit2 = DumbCircuit(1, np.array([[0, 1], [1, 0]]))
     qm.run_circuit(circuit2, [key1])
-    desired_state = np.array([[0, 0, 0, 0],
-                              [0, 0, 0, 0],
-                              [0, 0, 1, 0],
-                              [0, 0, 0, 0]])
+    desired_state = np.array([[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 1, 0], [0, 0, 0, 0]])
     assert np.array_equal(qm.get(key1).state, desired_state)
-    assert (qm.get(key1) is qm.get(key2))
+    assert qm.get(key1) is qm.get(key2)
 
     # extension of circuit
     key1 = qm.new()
@@ -441,10 +465,7 @@ def test_qmanager_circuit_density():
     circuit1.x(0)
     qm.run_circuit(circuit1, [key2])
     density1 = qm.get(key1)
-    reversal = np.array([[1, 0, 0, 0],
-                         [0, 0, 1, 0],
-                         [0, 1, 0, 0],
-                         [0, 0, 0, 1]])
+    reversal = np.array([[1, 0, 0, 0], [0, 0, 1, 0], [0, 1, 0, 0], [0, 0, 0, 1]])
     if density1.keys[0] > density1.keys[1]:
         density1.keys.reverse()
         density1.state = reversal @ density1.state @ reversal.T
@@ -472,7 +493,7 @@ def test_qmanager_measure():
     # single state
     meas_0 = []
     meas_1 = []
-    state = [math.sqrt(1/2), math.sqrt(1/2)]
+    state = [math.sqrt(1 / 2), math.sqrt(1 / 2)]
     for _ in range(NUM_TESTS):
         key = qm.new()
         samp = np.random.random()
@@ -481,7 +502,7 @@ def test_qmanager_measure():
             meas_1.append(key)
         else:
             meas_0.append(key)
-    
+
     assert abs((len(meas_0) / NUM_TESTS) - 0.5) < 0.1
     for key in meas_0:
         assert np.all(qm.get(key).state == np.array([1, 0]))
@@ -539,7 +560,7 @@ def test_qmanager_measure_density():
     # single state
     meas_0 = []
     meas_1 = []
-    state_single = [math.sqrt(1/2), math.sqrt(1/2)]
+    state_single = [math.sqrt(1 / 2), math.sqrt(1 / 2)]
     state = np.outer(state_single, state_single)
     for _ in range(NUM_TESTS):
         key = qm.new()
@@ -549,7 +570,7 @@ def test_qmanager_measure_density():
             meas_1.append(key)
         else:
             meas_0.append(key)
-    
+
     assert abs((len(meas_0) / NUM_TESTS) - 0.5) < 0.1
     for key in meas_0:
         assert np.all(qm.get(key).state == np.array([[1, 0], [0, 0]]))
@@ -568,7 +589,7 @@ def test_qmanager_measure_density():
             meas_1.append(key)
         else:
             meas_0.append(key)
-    
+
     assert abs((len(meas_0) / NUM_TESTS) - 0.5) < 0.1
 
     # single state in multi-qubit system
@@ -689,17 +710,17 @@ def test_qmanager_build_ladder_fock():
         state = array(state)
 
         state_create = create @ state
-        assert state_create[i+1] == sqrt(i+1)
-        assert sum(state_create) == sqrt(i+1)
+        assert state_create[i + 1] == sqrt(i + 1)
+        assert sum(state_create) == sqrt(i + 1)
 
     for i in range(TRUNCATION):
         state = [0] * (TRUNCATION + 1)
-        state[i+1] = 1
+        state[i + 1] = 1
         state = array(state)
 
         state_destroy = destroy @ state
-        assert state_destroy[i] == sqrt(i+1)
-        assert sum(state_destroy) == sqrt(i+1)
+        assert state_destroy[i] == sqrt(i + 1)
+        assert sum(state_destroy) == sqrt(i + 1)
 
 
 def test_qmanager_apply_operator_fock():
@@ -746,8 +767,12 @@ def test_qmanager_measure_fock():
 
     qm = QuantumManagerDensityFock(truncation=2)
     create, destroy = qm.build_ladder()
-    series_elem_list = [((-1) ** i) * fractional_matrix_power(create, i + 1).dot(
-        fractional_matrix_power(destroy, i + 1)) / math.factorial(i + 1) for i in range(TRUNCATION)]
+    series_elem_list = [
+        ((-1) ** i)
+        * fractional_matrix_power(create, i + 1).dot(fractional_matrix_power(destroy, i + 1))
+        / math.factorial(i + 1)
+        for i in range(TRUNCATION)
+    ]
     povm1 = sum(series_elem_list)
     povm0 = eye(TRUNCATION + 1) - povm1
 
@@ -824,6 +849,7 @@ def test_qmanager_measure_fock():
 
 ### stabilizer ###
 
+
 def _stabilizers_as_strings(qm: QuantumManagerStabilizer, key: int) -> list[str]:
     return [str(stabilizer) for stabilizer in qm.get(key).canonical_stabilizers()]
 
@@ -897,19 +923,23 @@ def test_terminal_measurement_splits_measured_qubit_from_remaining_state():
     qm = QuantumManagerStabilizer(seed=100)
     key0 = qm.new()
     key1 = qm.new()
-    qm.run_circuit(stim.Circuit("H 0\nCX 0 1"), [key0, key1])                  # phi = (|00> + |11>) / sqrt(2)
+    qm.run_circuit(stim.Circuit("H 0\nCX 0 1"), [key0, key1])  # phi = (|00> + |11>) / sqrt(2)
 
-    result = qm.run_circuit(stim.Circuit("M 0"), [key0, key1]) # qubit 0 measured
+    result = qm.run_circuit(stim.Circuit("M 0"), [key0, key1])  # qubit 0 measured
 
     measured_bit = result[key0]
-    expected_z = 1 if measured_bit == 0 else -1  # collapsed to one qubit with Z=+1 or Z=-1 depending on measurement outcome
+    expected_z = (
+        1 if measured_bit == 0 else -1
+    )  # collapsed to one qubit with Z=+1 or Z=-1 depending on measurement outcome
     assert set(result) == {key0}
     assert qm.get(key0) is not qm.get(key1)
     assert qm.get(key0).keys == [key0]
     assert qm.get(key1).keys == [key1]
     assert qm.get(key0).state.num_qubits == 1
     assert qm.get(key1).state.num_qubits == 1
-    assert qm.get(key0).state.peek_z(0) == expected_z # two qubits have the same Z stabilizer value after measurement
+    assert (
+        qm.get(key0).state.peek_z(0) == expected_z
+    )  # two qubits have the same Z stabilizer value after measurement
     assert qm.get(key1).state.peek_z(0) == expected_z
 
 
@@ -917,7 +947,7 @@ def test_duration_and_reset_duration():
     qm = QuantumManagerStabilizer()
     circuit = stim.Circuit("H 0\nCX 0 1\nM 0 1")
 
-    duration =  qm.ONE_QUBIT_GATE_TIME_PS + qm.TWO_QUBIT_GATE_TIME_PS + qm.MEASUREMENT_TIME_PS
+    duration = qm.ONE_QUBIT_GATE_TIME_PS + qm.TWO_QUBIT_GATE_TIME_PS + qm.MEASUREMENT_TIME_PS
     assert qm.get_circuit_duration(circuit) == duration
 
     assert qm.get_reset_duration(3) == 3 * qm.RESET_TIME_PS
@@ -933,22 +963,26 @@ def test_gate_and_measurement_statistics_with_noise_injection():
     one_qubit_gate_fid = 0
     two_qubit_gate_fid = 1
     measurement_fid = 0
-    qm = QuantumManagerStabilizer(seed=50,
-                                  one_qubit_gate_fid=one_qubit_gate_fid, 
-                                  two_qubit_gate_fid=two_qubit_gate_fid, 
-                                  measurement_fid=measurement_fid)
+    qm = QuantumManagerStabilizer(
+        seed=50,
+        one_qubit_gate_fid=one_qubit_gate_fid,
+        two_qubit_gate_fid=two_qubit_gate_fid,
+        measurement_fid=measurement_fid,
+    )
     key0 = qm.new()
     key1 = qm.new()
     circuit = stim.Circuit("H 0\nCX 0 1\nM 0")
 
     qm.run_circuit(circuit, [key0, key1], inject_gate_error=True)
 
-    error_statistics = {"gate_1q_count": 1, 
-                        "gate_2q_count": 1, 
-                        "measurement_count": 1, 
-                        "gate_1q_error_count": 1, 
-                        "gate_2q_error_count": 0, 
-                        "measurement_error_count": 1}
+    error_statistics = {
+        "gate_1q_count": 1,
+        "gate_2q_count": 1,
+        "measurement_count": 1,
+        "gate_1q_error_count": 1,
+        "gate_2q_error_count": 0,
+        "measurement_error_count": 1,
+    }
 
     assert qm.get_error_statistics() == error_statistics
 
@@ -978,7 +1012,10 @@ def test_apply_idling_decoherence():
             assert num_qubits == 2
             assert measured_qubits == []
             assert keys == self.expected_keys
-            return self.fake_state, {self.expected_keys[0]: key0_local, self.expected_keys[1]: key1_local}
+            return self.fake_state, {
+                self.expected_keys[0]: key0_local,
+                self.expected_keys[1]: key1_local,
+            }
 
     key0 = 2
     key1 = 5
@@ -998,7 +1035,9 @@ def test_apply_idling_decoherence():
     assert qm.last_idle_time_ps_by_key[key1] == now_ps
     assert len(fake_state.state.applied_circuits) == 2
 
-    for circuit, local_target, idle_sec in zip(fake_state.state.applied_circuits, [key0_local, key1_local], [key0_idle_sec, key1_idle_sec]):
+    for circuit, local_target, idle_sec in zip(
+        fake_state.state.applied_circuits, [key0_local, key1_local], [key0_idle_sec, key1_idle_sec]
+    ):
         instruction = list(circuit)[0]
         expected_px = (1.0 - np.exp(-idle_sec / 2.0)) / 4.0
         expected_py = expected_px
@@ -1006,7 +1045,9 @@ def test_apply_idling_decoherence():
 
         assert instruction.name == "PAULI_CHANNEL_1"
         assert [int(target.value) for target in instruction.targets_copy()] == [local_target]
-        assert instruction.gate_args_copy() == pytest.approx([expected_px, expected_py, expected_pz])
+        assert instruction.gate_args_copy() == pytest.approx(
+            [expected_px, expected_py, expected_pz]
+        )
 
 
 def test_qmanager_ket_discard():
@@ -1091,10 +1132,15 @@ def test_memory_reset_discards_from_entangled_partner():
     from sequence.components.memory import Memory
 
     tl = Timeline()
-    memo1 = Memory("memo1", tl, fidelity=1, frequency=0, efficiency=1, coherence_time=-1, wavelength=500)
-    memo2 = Memory("memo2", tl, fidelity=1, frequency=0, efficiency=1, coherence_time=-1, wavelength=500)
-    tl.quantum_manager.set([memo1.qstate_key, memo2.qstate_key],
-                           [complex(sqrt(1 / 2)), 0, 0, complex(sqrt(1 / 2))])
+    memo1 = Memory(
+        "memo1", tl, fidelity=1, frequency=0, efficiency=1, coherence_time=-1, wavelength=500
+    )
+    memo2 = Memory(
+        "memo2", tl, fidelity=1, frequency=0, efficiency=1, coherence_time=-1, wavelength=500
+    )
+    tl.quantum_manager.set(
+        [memo1.qstate_key, memo2.qstate_key], [complex(sqrt(1 / 2)), 0, 0, complex(sqrt(1 / 2))]
+    )
 
     memo1.reset()
 

@@ -70,6 +70,21 @@ Documentation = "https://sequence-rtd-tutorial.readthedocs.io/"
 Issues = "https://github.com/sequence-toolbox/SeQUeNCe/issues"
 Changelog = "https://github.com/sequence-toolbox/SeQUeNCe/blob/master/CHANGELOG.md"
 
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.format]
+skip-magic-trailing-comma = true
+docstring-code-format = true
+docstring-code-line-length = 79
+
+[tool.ruff.lint]
+# Avoid fighting the formatter on trailing commas
+ignore = ["COM812"]
+
+[tool.ruff.lint.isort]
+split-on-trailing-comma = false
+
 [tool.semantic_release]
 build_command = """
     python -m pip install "uv>=0.11,<0.12"

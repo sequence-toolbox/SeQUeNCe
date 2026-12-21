@@ -32,6 +32,7 @@ Let's use DES to simulate the business hours of a store. First, we create a clas
 ```python
 import sequence as sq
 
+
 class Store(object):
     def __init__(self, tl: sq.Timeline):
         self.opening = False
@@ -59,14 +60,16 @@ Let's define a store that opens at 7:00.
 ```python
 import sequence as sq
 
-tl = sq.Timeline() # create timeline
-tl.show_progress = False # turn of progress bar, we will address this in later tutorials.
-store = Store(tl) # create store
+tl = sq.Timeline()  # create timeline
+tl.show_progress = False  # turn of progress bar, we will address this in later tutorials.
+store = Store(tl)  # create store
 
 # open store at 7:00
-open_proc = sq.Process(store, 'open', []) # Process(object, function name: string, arguments of function: list[])
-open_event = sq.Event(7, open_proc) # Event(occurring time: int, process: Process)
-tl.schedule(open_event) # Timeline.schedule(Event)
+open_proc = sq.Process(
+    store, "open", []
+)  # Process(object, function name: string, arguments of function: list[])
+open_event = sq.Event(7, open_proc)  # Event(occurring time: int, process: Process)
+tl.schedule(open_event)  # Timeline.schedule(Event)
 ```
 
 In the above code, we first create instances of `Timeline` and `Store`. 
@@ -77,7 +80,7 @@ The object `Timeline` then schedules the created event in its event list.
 **Question**: after the above code executes, what is the state of `store`?
 
 ```python
-print(store.opening) # False
+print(store.opening)  # False
 ```
 
 ### Step 3: Run Simulation
@@ -88,7 +91,7 @@ To run the simulation, we need use `Timeline.run()` to process the scheduled eve
 
 ```python
 tl.run()
-print(tl.now(), store.opening) # 7 True
+print(tl.now(), store.opening)  # 7 True
 ```
 
 Now, the state of store is updated to the open state. 
@@ -100,11 +103,11 @@ When the simulator executes an event, the simulator will update its time to the 
 An example of closing the store is shown below. 
 
 ```python
-close_proc = sq.Process(store, 'close', [])
+close_proc = sq.Process(store, "close", [])
 close_event = sq.Event(19, close_proc)
 tl.schedule(close_event)
 tl.run()
-print(tl.time, store.opening) # 19 False
+print(tl.time, store.opening)  # 19 False
 ```
 
 **Question**: will the state of `store` change if we schedule `close_event` first, then `open_event`?
@@ -139,6 +142,7 @@ The code of the upgraded `Store` is shown below.
 ```python
 import sequence as sq
 
+
 class Store(object):
     def __init__(self, tl: sq.Timeline):
         self.opening = False
@@ -146,13 +150,13 @@ class Store(object):
 
     def open(self) -> None:
         self.opening = True
-        process = sq.Process(self, 'close', [])
+        process = sq.Process(self, "close", [])
         event = sq.Event(self.timeline.now() + 12, process)
         self.timeline.schedule(event)
 
     def close(self) -> None:
         self.opening = False
-        process = sq.Process(self, 'open', [])
+        process = sq.Process(self, "open", [])
         event = sq.Event(self.timeline.now() + 12, process)
         self.timeline.schedule(event)
 ```
@@ -168,7 +172,7 @@ We can then define a store with an initial state - that the store opens at 7.
 tl = sq.Timeline()
 tl.show_progress = False
 store = Store(tl)
-process = sq.Process(store, 'open', [])
+process = sq.Process(store, "open", [])
 event = sq.Event(7, process)
 tl.schedule(event)
 ```
@@ -185,7 +189,7 @@ There are two methods to terminate simulation:
 For the first method, we can construct the object of `Timeline` with the code below:
 
 ```python
-tl = sq.Timeline(60) # simulate system for 60 hours
+tl = sq.Timeline(60)  # simulate system for 60 hours
 ```
 
 For the second method, we can call `Timeline.stop()` in the `Store.open()` and `Store.close()` methods:
@@ -217,11 +221,11 @@ for t in [15, 32, 52]:
     tl = sq.Timeline(t)
     store = Store(tl)
     print(tl.now())
-    
-    process = sq.Process(store, 'open', [])
+
+    process = sq.Process(store, "open", [])
     event = sq.Event(7, process)
     tl.schedule(event)
-    
+
     tl.run()
     print(store.opening)
 # True, True, False
@@ -249,13 +253,13 @@ class Store:
     def open(self) -> None:
         if self.timeline.now() >= 60:
             self.timeline.stop()
-        
-        log.logger.info('Store being opened.')
+
+        log.logger.info("Store being opened.")
         if self.opening:
-            log.logger.warning('Store was already open.')
+            log.logger.warning("Store was already open.")
 
         self.opening = True
-        process = sq.Process(self, 'close', [])
+        process = sq.Process(self, "close", [])
         event = sq.Event(self.timeline.now() + 12, process)
         self.timeline.schedule(event)
 
@@ -263,12 +267,12 @@ class Store:
         if self.timeline.now() >= 60:
             self.timeline.stop()
 
-        log.logger.info('Store being closed.')
+        log.logger.info("Store being closed.")
         if not self.opening:
-            log.logger.warning('Store was already closed.')
+            log.logger.warning("Store was already closed.")
 
         self.opening = False
-        process = sq.Process(self, 'open', [])
+        process = sq.Process(self, "open", [])
         event = sq.Event(self.timeline.now() + 12, process)
         self.timeline.schedule(event)
 ```
@@ -276,18 +280,18 @@ class Store:
 Assume the class `Store` is in a file named `des_example3.py`. To let the logging system work, we need to use the following code.
 
 ```python
-if __name__ == '__main__':
+if __name__ == "__main__":
     tl = sq.Timeline()
     tl.show_progress = False
     store = Store(tl)
-    process = sq.Process(store, 'open', [])
+    process = sq.Process(store, "open", [])
     event = sq.Event(7, process)
     tl.schedule(event)
-    
-    log_filename = 'store.log'
+
+    log_filename = "store.log"
     log.set_logger(__name__, tl, log_filename)
-    log.set_logger_level('INFO')
-    log.track_module('des_example3')
+    log.set_logger_level("INFO")
+    log.track_module("des_example3")
     tl.run()
 ```
 

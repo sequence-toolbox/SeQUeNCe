@@ -35,7 +35,9 @@ class Reservation:
 
 
 def _custom_rule_builder(context: ReservationRuleContext) -> Rule:
-    return Rule(context.priority, eg_rule_action_request, lambda *_args: [], {"custom": context.index}, {})
+    return Rule(
+        context.priority, eg_rule_action_request, lambda *_args: [], {"custom": context.index}, {}
+    )
 
 
 def test_registry_can_replace_individual_rule_builder():
@@ -72,7 +74,9 @@ def test_generator_uses_replacement_builder():
 
     assert all(isinstance(rule, Rule) for rule in rules)
     assert any(rule.action_args == {"custom": 0} for rule in rules)
-    assert not any(rule.action is eg_rule_action_request and "custom" not in rule.action_args for rule in rules)
+    assert not any(
+        rule.action is eg_rule_action_request and "custom" not in rule.action_args for rule in rules
+    )
 
 
 def test_generator_applies_default_priority_offsets():

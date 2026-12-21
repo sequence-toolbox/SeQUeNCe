@@ -11,15 +11,13 @@ from sequence.utils.nx_converter import generate_config
 from sequence.topology.router_net_topo import RouterNetTopo
 
 
-
 def test_EarlyExpire():
 
-    REQUEST_DURATION = 2 * SECOND          # difference between start and end time of a request
-    PATHFINDING_DURATION = 5 * MILLISECOND # time for path finding and reservation setup
+    REQUEST_DURATION = 2 * SECOND  # difference between start and end time of a request
+    PATHFINDING_DURATION = 5 * MILLISECOND  # time for path finding and reservation setup
 
     # needs a custom app that overrides the get_memory method to expire the rules before the end time of the reservation
     class RequestAppEarlyExpire(RequestApp):
-
         def __init__(self, node: QuantumRouter):
             super().__init__(node)
             self.entanglement_timestamps = defaultdict(list)  # reservation: list[float]
@@ -29,7 +27,7 @@ def test_EarlyExpire():
             self.reservation_to_scheduled_event = {}  # reservation -> event for removing memo reservation map at the end time of the reservation
 
         def get_reservation_result(self, reservation: Reservation, result: bool) -> None:
-            """Method to receive reservation result from network manager. 
+            """Method to receive reservation result from network manager.
 
             The initiator will call this method once received a response from the responder.
 
@@ -46,8 +44,17 @@ def test_EarlyExpire():
             else:
                 self.request_failure_counter += 1
 
-        def start_request_schedule_next(self, responder: str, start_t: int, end_t: int, memo_size: int, fidelity: float, entanglement_number: int = 1, id: int = 0):
-            '''Start the request and schedule the next request after 1 second, i.e., 1 request per second
+        def start_request_schedule_next(
+            self,
+            responder: str,
+            start_t: int,
+            end_t: int,
+            memo_size: int,
+            fidelity: float,
+            entanglement_number: int = 1,
+            id: int = 0,
+        ):
+            """Start the request and schedule the next request after 1 second, i.e., 1 request per second
 
             Args:
                 responder: the destination of the request
@@ -57,18 +64,31 @@ def test_EarlyExpire():
                 fidelity: the fidelity requirement of the request
                 entanglement_number: the number of entanglement pairs requested
                 id: the id of the request
-            '''
+            """
             # start the request
             self.start(responder, start_t, end_t, memo_size, fidelity, entanglement_number, id)
             # schedule the next request in 1 second
             event_t = self.node.timeline.now() + 1 * SECOND
-            start_t = event_t + PATHFINDING_DURATION # for path finding and reservation setup
+            start_t = event_t + PATHFINDING_DURATION  # for path finding and reservation setup
             end_t = start_t + REQUEST_DURATION
-            process = Process(self, "start_request_schedule_next", [responder, start_t, end_t, memo_size, fidelity, entanglement_number, id+1])
+            process = Process(
+                self,
+                "start_request_schedule_next",
+                [responder, start_t, end_t, memo_size, fidelity, entanglement_number, id + 1],
+            )
             event = Event(event_t, process)
             self.node.timeline.schedule(event)
 
-        def start(self, responder: str, start_t: int, end_t: int, memo_size: int, fidelity: float, entanglement_number: int = 1, id: int = 0):
+        def start(
+            self,
+            responder: str,
+            start_t: int,
+            end_t: int,
+            memo_size: int,
+            fidelity: float,
+            entanglement_number: int = 1,
+            id: int = 0,
+        ):
             """Method to start the application.
 
                 This method will use arguments to create a request and send to the network.
@@ -87,7 +107,9 @@ def test_EarlyExpire():
             self.entanglement_number = entanglement_number
             self.id = id
 
-            self.node.reserve_net_resource(responder, start_t, end_t, memo_size, fidelity, entanglement_number, id)
+            self.node.reserve_net_resource(
+                responder, start_t, end_t, memo_size, fidelity, entanglement_number, id
+            )
 
         def get_memory(self, info: "MemoryInfo") -> None:
             """Method to receive entangled memories.
@@ -133,11 +155,11 @@ def test_EarlyExpire():
                             self.send_expire_rules_message(reservation)
 
         def send_expire_rules_message(self, reservation: Reservation):
-            '''send the expire rule message to nodes other than the initiator and responder
+            """send the expire rule message to nodes other than the initiator and responder
 
             Args:
                 reservation: the rules to expires is generated for this reservation
-            '''
+            """
             path = reservation.path
             if len(path) > 2:
                 for i in range(1, len(path) - 1):
@@ -145,9 +167,9 @@ def test_EarlyExpire():
                     self.node.resource_manager.expire_remote_rules(node, reservation)
 
         def schedule_reservation(self, reservation: Reservation) -> None:
-            """Calling the `add_memo_reservation_map` and `remove_memo_reservation_map` methods at the 
-            reservation's start_time and end_time for all timecards (memory) involved in the reservation. 
-            
+            """Calling the `add_memo_reservation_map` and `remove_memo_reservation_map` methods at the
+            reservation's start_time and end_time for all timecards (memory) involved in the reservation.
+
             Called by the initiator and the responder when reservation is approved.
 
             Args:
@@ -158,7 +180,9 @@ def test_EarlyExpire():
 
             for card in self.node.network_manager.get_timecards():
                 if reservation in card.reservations:
-                    process = Process(self, "add_memo_reservation_map", [card.memory_index, reservation])
+                    process = Process(
+                        self, "add_memo_reservation_map", [card.memory_index, reservation]
+                    )
                     event = Event(reservation.start_time, process)
                     self.node.timeline.schedule(event)
                     process = Process(self, "remove_memo_reservation_map", [card.memory_index])
@@ -166,24 +190,19 @@ def test_EarlyExpire():
                     self.node.timeline.schedule(event)
                     self.reservation_to_scheduled_event[reservation] = event
 
-
     node_template = {
-        "router_template": {
-            "MemoryArray": {
-                "efficiency": 0.9
-            }
-        },
-        "bsm_template": {
-            "encoding_type": "single_atom",
-        }
+        "router_template": {"MemoryArray": {"efficiency": 0.9}},
+        "bsm_template": {"encoding_type": "single_atom"},
     }
 
     # 3-node linear topology, 2 memories per node, 2 seconds simulation time
     graph = build_linear(3)
-    config, _ = generate_config(graph, cc_delay=0.1, memory_size=2, stop_time=2, node_template=node_template)
+    config, _ = generate_config(
+        graph, cc_delay=0.1, memory_size=2, stop_time=2, node_template=node_template
+    )
     topo = RouterNetTopo(config)
     tl = topo.get_timeline()
-    
+
     name_to_app = {}
     for router in topo.get_nodes_by_type(RouterNetTopo.QUANTUM_ROUTER):
         name_to_app[router.name] = RequestAppEarlyExpire(router)
@@ -191,8 +210,16 @@ def test_EarlyExpire():
     tl.init()
     app: RequestAppEarlyExpire = name_to_app["router_0"]
     start_t = PATHFINDING_DURATION
-    end_t   = start_t + REQUEST_DURATION
-    app.start_request_schedule_next(responder = "router_2", start_t=start_t, end_t=end_t, memo_size=1, fidelity=0.1, entanglement_number=1, id=0)
+    end_t = start_t + REQUEST_DURATION
+    app.start_request_schedule_next(
+        responder="router_2",
+        start_t=start_t,
+        end_t=end_t,
+        memo_size=1,
+        fidelity=0.1,
+        entanglement_number=1,
+        id=0,
+    )
     tl.run()
 
     # Two requests

@@ -124,7 +124,16 @@ def write_module_rst(module_path: str, output_file: Path) -> None:
 
 
 def write_top_rst(spec: SectionSpec, top_file: Path, entries: list[str]) -> None:
-    lines = [spec.title, "=" * len(spec.title), "", spec.description, "", ".. toctree::", "    :maxdepth: 2", ""]
+    lines = [
+        spec.title,
+        "=" * len(spec.title),
+        "",
+        spec.description,
+        "",
+        ".. toctree::",
+        "    :maxdepth: 2",
+        "",
+    ]
     lines.extend(f"    {entry}" for entry in entries)
     lines.append("")
     top_file.write_text("\n".join(lines), encoding="utf-8")

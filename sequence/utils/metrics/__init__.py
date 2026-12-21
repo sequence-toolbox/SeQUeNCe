@@ -29,12 +29,7 @@ from .builtins import (
     THROUGHPUT_METRIC,
     TIME_TO_SERVE_METRIC,
 )
-from .event_types import (
-    EventType,
-    EventTypes,
-    list_event_types,
-    register_event_type,
-)
+from .event_types import EventType, EventTypes, list_event_types, register_event_type
 from .metric_types import (
     BellPairUtilizationMetric,
     CounterMetric,
@@ -143,10 +138,7 @@ def record(event_type: EventType, owner_name: str, **kwargs: Any) -> None:
         data = event_type.payload_type(**kwargs)
 
     record = Record(
-        event_type=event_type,
-        owner_name=owner_name,
-        sim_time=time_provider.now(),
-        data=data,
+        event_type=event_type, owner_name=owner_name, sim_time=time_provider.now(), data=data
     )
 
     for metric in _enabled_metrics:
@@ -180,9 +172,7 @@ def _mean_and_std(values: list[float]) -> tuple[float, float]:
 
 
 def aggregate_trial_metrics(
-    trials: list[dict[str, Any]],
-    *,
-    list_metric_cap: int | None = 500,
+    trials: list[dict[str, Any]], *, list_metric_cap: int | None = 500
 ) -> dict[str, float]:
     """Aggregate trial metrics across multiple trials.
 
@@ -197,11 +187,15 @@ def aggregate_trial_metrics(
         raise ValueError("Cannot aggregate an empty list of trials")
 
     aggregated: dict[str, float] = {}
-    scalar_metrics = [key for key, value in trials[0].items() if not isinstance(value, (list, dict))]
+    scalar_metrics = [
+        key for key, value in trials[0].items() if not isinstance(value, (list, dict))
+    ]
     list_metrics_keys = [key for key, value in trials[0].items() if isinstance(value, list)]
 
     for metric in scalar_metrics:
-        values = [float(trial[metric]) for trial in trials if isinstance(trial[metric], (int, float))]
+        values = [
+            float(trial[metric]) for trial in trials if isinstance(trial[metric], (int, float))
+        ]
         avg, std = _mean_and_std(values)
         aggregated[f"avg_{metric}"] = avg
         aggregated[f"std_{metric}"] = std

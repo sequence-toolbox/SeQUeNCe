@@ -17,8 +17,9 @@ We will also need a function that starts the application's behavior (a method na
 ```python
 import sequence as sq
 
+
 class PeriodicApp:
-    def __init__(self, node: 'sq.QuantumRouter', other: str, memory_size=25, target_fidelity=0.9):
+    def __init__(self, node: "sq.QuantumRouter", other: str, memory_size=25, target_fidelity=0.9):
         self.node = node
         self.node.set_app(self)
         self.other = other
@@ -28,10 +29,14 @@ class PeriodicApp:
     def start(self):
         now = self.node.timeline.now()
         nm = self.node.network_manager
-        nm.request(self.other, start_time=(now + 1e12), end_time=(now + 2e12),
-                   memory_size=self.memory_size,
-                   target_fidelity=self.target_fidelity)
-        
+        nm.request(
+            self.other,
+            start_time=(now + 1e12),
+            end_time=(now + 2e12),
+            memory_size=self.memory_size,
+            target_fidelity=self.target_fidelity,
+        )
+
         # schedule future start
         process = sq.Process(self, "start", [])
         event = sq.Event(now + 2e12, process)
@@ -91,8 +96,11 @@ class ResetApp:
         We then free the memory for future use.
         """
 
-        if (info.state == "ENTANGLED" and info.remote_node == self.other_node_name
-                and info.fidelity > self.target_fidelity):
+        if (
+            info.state == "ENTANGLED"
+            and info.remote_node == self.other_node_name
+            and info.fidelity > self.target_fidelity
+        ):
             self.node.resource_manager.update(None, info.memory, "RAW")
 ```
 

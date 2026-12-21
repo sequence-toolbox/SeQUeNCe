@@ -24,7 +24,11 @@ class PingProtocol(sq.Protocol):
 
     def received_message(self, src: str, message: sq.Message):
         assert message.msg_type == MsgType.PONG
-        print("node {} received pong message at time {}".format(self.owner.name, self.owner.timeline.now()))
+        print(
+            "node {} received pong message at time {}".format(
+                self.owner.name, self.owner.timeline.now()
+            )
+        )
 
 
 class PongProtocol(sq.Protocol):
@@ -33,7 +37,7 @@ class PongProtocol(sq.Protocol):
         owner.protocols.append(self)
         self.other_name = other_name
         self.other_node = other_node
-    
+
     def init(self):
         pass
 

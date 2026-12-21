@@ -30,6 +30,7 @@ Example:
     generate-topology <topology> --help; Display parameters for a topology type.
     generate-topology custom <gml_path.gml>; Create a custom topology from a GML file.
 """
+
 import json
 import yaml
 from typing import Annotated
@@ -55,8 +56,8 @@ from .nx_converter import generate_config
 
 app = typer.Typer()
 
-QCLength = Annotated[float, typer.Option(help='Length of the quantum channel (km)')]
-QCAttenuation = Annotated[float, typer.Option(help='Attenuation of the quantum channel (dB/m)')]
+QCLength = Annotated[float, typer.Option(help="Length of the quantum channel (km)")]
+QCAttenuation = Annotated[float, typer.Option(help="Attenuation of the quantum channel (dB/m)")]
 CCDelay = Annotated[float, typer.Option(help="Constant delay of the classical channel (ms)")]
 MemorySize = Annotated[int, typer.Option(help="Number of quantum memories per node")]
 OutputFile = Annotated[str, typer.Option(help="Name of the output file")]
@@ -147,9 +148,7 @@ def grid(
 
 @app.command()
 def star(
-    outer_nodes: Annotated[
-        int, typer.Argument(help="Number of nodes connected to the center")
-    ],
+    outer_nodes: Annotated[int, typer.Argument(help="Number of nodes connected to the center")],
     length: QCLength = 10,
     attenuation: QCAttenuation = 0.0002,
     cc_delay: CCDelay = 1,
@@ -207,6 +206,7 @@ def linear(
         meas_fid=measurement_fidelity,
         gate_fid=gate_fidelity,
     )
+
 
 @app.command()
 def lollipop(
@@ -336,9 +336,7 @@ def waxman(
 
 @app.command()
 def tree(
-    branching_factor: Annotated[
-        int, typer.Argument(help="Branching factor of the tree")
-    ],
+    branching_factor: Annotated[int, typer.Argument(help="Branching factor of the tree")],
     nodes: Annotated[int, typer.Argument(help="Number of nodes in the tree")],
     length: QCLength = 10,
     attenuation: QCAttenuation = 0.0002,

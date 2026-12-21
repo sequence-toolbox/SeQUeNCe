@@ -21,7 +21,9 @@ from ..kernel.process import Process
 from ..utils import log
 from ..constants import SPEED_OF_LIGHT, MICROSECOND, SECOND, EPSILON
 
-gmpy2.get_context().precision = 80 # 80 bits ~ 24 decimal digits ~ sufficient for 10,000 years of ps timing 
+gmpy2.get_context().precision = (
+    80  # 80 bits ~ 24 decimal digits ~ sufficient for 10,000 years of ps timing
+)
 EPSILON_MPFR = gmpy2.mpfr(EPSILON)
 PS_PER_SECOND = gmpy2.mpz(SECOND)
 
@@ -40,8 +42,15 @@ class OpticalChannel(Entity):
         light_speed (float): speed of light within the fiber (in m/ps).
     """
 
-    def __init__(self, name: str, timeline: "Timeline", attenuation: float, distance: float,
-                 polarization_fidelity: float, light_speed: float):
+    def __init__(
+        self,
+        name: str,
+        timeline: "Timeline",
+        attenuation: float,
+        distance: float,
+        polarization_fidelity: float,
+        light_speed: float,
+    ):
         """Constructor for abstract Optical Channel class.
 
         Args:
@@ -86,8 +95,16 @@ class QuantumChannel(OpticalChannel):
         frequency (float): maximum frequency of qubit transmission (in Hz).
     """
 
-    def __init__(self, name: str, timeline: "Timeline", attenuation: float, distance: float,
-                 polarization_fidelity: float = 1.0, light_speed: float = SPEED_OF_LIGHT, frequency: float = 8e7):
+    def __init__(
+        self,
+        name: str,
+        timeline: "Timeline",
+        attenuation: float,
+        distance: float,
+        polarization_fidelity: float = 1.0,
+        light_speed: float = SPEED_OF_LIGHT,
+        frequency: float = 8e7,
+    ):
         """Constructor for Quantum Channel class.
 
         Args:
@@ -140,10 +157,15 @@ class QuantumChannel(OpticalChannel):
             Receiver node may receive the qubit (via the `receive_qubit` method).
         """
 
-        log.logger.info("{} send qubit with state {} to {} by Channel {}".format(
-                        self.sender.name, qubit.quantum_state, self.receiver, self.name))
+        log.logger.info(
+            "{} send qubit with state {} to {} by Channel {}".format(
+                self.sender.name, qubit.quantum_state, self.receiver, self.name
+            )
+        )
 
-        assert self.delay >= 0 and self.loss <= 1, f"QuantumChannel init() function has not been run for {self.name}"
+        assert self.delay >= 0 and self.loss <= 1, (
+            f"QuantumChannel init() function has not been run for {self.name}"
+        )
         assert source == self.sender
 
         # remove lowest time bin
@@ -152,11 +174,15 @@ class QuantumChannel(OpticalChannel):
             while time < self.timeline.now():
                 time_bin = hq.heappop(self.send_bins)
                 time = self.timebin_to_time(time_bin, self.frequency)
-            assert time == self.timeline.now(), f"qc {self.name} transmit method called at invalid time"
+            assert time == self.timeline.now(), (
+                f"qc {self.name} transmit method called at invalid time"
+            )
 
         # check if photon state using Fock representation
         if qubit.encoding_type["name"] == "fock":
-            key = qubit.quantum_state  # if using Fock representation, the `quantum_state` field is the state key.
+            key = (
+                qubit.quantum_state
+            )  # if using Fock representation, the `quantum_state` field is the state key.
             # apply loss channel on photonic statex
             self.timeline.quantum_manager.add_loss(key, self.loss)
 
@@ -175,7 +201,10 @@ class QuantumChannel(OpticalChannel):
                 qubit.add_loss(self.loss)
 
             # check if polarization encoding and apply necessary noise
-            if qubit.encoding_type["name"] == "polarization" and self.sender.get_generator().random() > self.polarization_fidelity:
+            if (
+                qubit.encoding_type["name"] == "polarization"
+                and self.sender.get_generator().random() > self.polarization_fidelity
+            ):
                 qubit.random_noise(self.get_generator())
 
             # schedule receiving node to receive photon at future time determined by light speed
@@ -204,7 +233,7 @@ class QuantumChannel(OpticalChannel):
         frequency = gmpy2.mpfr(frequency)
         time_bin = time * frequency / PS_PER_SECOND
         if time_bin - gmpy2.floor(time_bin) > EPSILON_MPFR:
-            time_bin = int(time_bin) + 1       # round to the next time bin
+            time_bin = int(time_bin) + 1  # round to the next time bin
         else:
             time_bin = int(time_bin)
         return time_bin
@@ -231,7 +260,7 @@ class QuantumChannel(OpticalChannel):
 
         Quantum Channels are limited by a frequency of transmission.
         This method returns the next available time for transmitting a photon.
-        
+
         Args:
             min_time (int): minimum simulation time for transmission.
 
@@ -298,7 +327,9 @@ class ClassicalChannel(OpticalChannel):
         self.receiver = receiver
         sender.assign_cchannel(self, receiver)
 
-    def transmit(self, message: "Message", source: "Node", priority: int, sender_delay: int = 0) -> None:
+    def transmit(
+        self, message: "Message", source: "Node", priority: int, sender_delay: int = 0
+    ) -> None:
         """Method to transmit classical messages.
 
         Args:
@@ -312,7 +343,9 @@ class ClassicalChannel(OpticalChannel):
             Receiver node may receive the message (via the `receive_message` method).
         """
 
-        log.logger.info(f"{self.sender.name} send message {message} to {self.receiver} by Channel {self.name}")
+        log.logger.info(
+            f"{self.sender.name} send message {message} to {self.receiver} by Channel {self.name}"
+        )
         assert source == self.sender
 
         future_time = round(self.timeline.now() + sender_delay + self.delay)
