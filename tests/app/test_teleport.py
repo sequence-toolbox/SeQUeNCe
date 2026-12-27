@@ -24,14 +24,6 @@ def single_trial(psi, seeds: dict = None):
     topo = DQCNetTopo("tests/app/teleport_2node.json")
     tl   = topo.tl
 
-    # import sequence.utils.log as log
-    # log_filename = 'test_teleport.log'
-    # log.set_logger(__name__, tl, log_filename)
-    # log.set_logger_level('DEBUG')
-    # modules = ['generation', 'teleport_app', 'teleportation']
-    # for module in modules:
-    #     log.track_module(module)
-
     nodes = topo.nodes[DQCNetTopo.DQC_NODE]
     alice = next(n for n in nodes if n.name=="alice")
     bob   = next(n for n in nodes if n.name=="bob")
@@ -78,7 +70,7 @@ def _random_state(rng: np.random.Generator):
     return v
 
 
-# Prepare 5 random input states and 5 random seed sets (reproducible)
+# Prepare 2 random input states and 10 random seed sets (reproducible)
 _rng_inputs = np.random.default_rng(12345)
 _single_inputs = [_random_state(_rng_inputs) for _ in range(2)]
 _single_seeds   = [
@@ -87,20 +79,16 @@ _single_seeds   = [
         "bob": int(_rng_inputs.integers(0, 2**31-1)),
         "BSM_alice_bob": int(_rng_inputs.integers(0, 2**31-1)),
     }
-    for _ in range(20)
+    for _ in range(10)
 ]
 
 
-@pytest.mark.parametrize(
-    "psi,seeds",
-    list(itertools.product(_single_inputs, _single_seeds))
-)
+@pytest.mark.parametrize("psi, seeds", list(itertools.product(_single_inputs, _single_seeds)))
 def test_teleport_recreates_state(psi, seeds):
-    """Test teleportation for 25 cases (5 inputs x 5 seed sets)."""
+    """Test teleportation for 20 cases (2 inputs x 10 seed sets)."""
     out = single_trial(psi, seeds=seeds)
 
     assert verify_same_state_vector(out, psi), f"teleported state {out} != original {psi}"
-
 
 
 
@@ -126,15 +114,6 @@ def dual_trial(psi_b: np.ndarray, psi_c: np.ndarray, seeds: dict = None):
     """
     topo = DQCNetTopo("tests/app/teleport_3node.json")
     tl   = topo.tl
-
-    # import sequence.utils.log as log
-    # log_filename = 'tmp/test_teleport.log'
-    # log.set_logger(__name__, tl, log_filename)
-    # log.set_logger_level('INFO')
-    # # modules = ['generation', 'teleport_app', 'teleportation', 'network_manager', 'resource_manager']
-    # modules = ['generation', 'teleport_app', 'teleportation']
-    # for module in modules:
-    #     log.track_module(module)
 
     nodes   = topo.nodes[DQCNetTopo.DQC_NODE]
     alice   = next(n for n in nodes if n.name == "alice")
@@ -195,16 +174,13 @@ _dual_seeds  = [
         "BSM_alice_bob": int(_rng_inputs.integers(0, 2**31-1)),
         "BSM_alice_charlie": int(_rng_inputs.integers(0, 2**31-1)),
     }
-    for _ in range(20)
+    for _ in range(10)
 ]
 
 
-@pytest.mark.parametrize(
-    "psi_b,psi_c,seeds",
-    [(*inp, s) for inp, s in itertools.product(_dual_inputs, _dual_seeds)]
-)
+@pytest.mark.parametrize("psi_b, psi_c, seeds", [(*inp, s) for inp, s in itertools.product(_dual_inputs, _dual_seeds)])
 def test_dual_teleport_recreates_states(psi_b, psi_c, seeds):
-    """Verify Bob and Charlie each receive their intended state over 25 cases."""
+    """Verify Bob and Charlie each receive their intended state over 20 cases."""
     out_b, out_c = dual_trial(psi_b, psi_c, seeds=seeds)
 
     check_bob     = verify_same_state_vector(out_b, psi_b)

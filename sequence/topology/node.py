@@ -36,6 +36,7 @@ from ..resource_management.resource_manager import ResourceManager
 from ..network_management.network_manager import NetworkManager
 from ..utils.encoding import *
 from ..utils import log
+from .naming import get_bsm_name
 
 
 class Node(Entity):
@@ -255,7 +256,7 @@ class BSMNode(Node):
         self.encoding_type = component_templates.get('encoding_type', 'single_atom')
 
         # create BSM object with optional args
-        bsm_name = name + ".BSM"
+        bsm_name = get_bsm_name(name)
         if self.encoding_type == 'single_atom':
             bsm_args = component_templates.get("SingleAtomBSM", {})
             bsm = SingleAtomBSM(bsm_name, timeline, **bsm_args)
